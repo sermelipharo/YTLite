@@ -2,6 +2,7 @@
 // newer YouTube builds no longer have, so the free 5.2b4 keeps working there.
 // Plain runtime code (no hooking library); logs to Documents/ytplus-compat.log.
 #import <Foundation/Foundation.h>
+#import <CoreGraphics/CoreGraphics.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
 #import <mach-o/dyld.h>
@@ -116,6 +117,40 @@ static void AddExtensionAccessor(const char *clsName, NSString *selName, NSStrin
     CLog(@"added +[%s %@]", clsName, selName);
 }
 
+// Adds -[cls oldSel] forwarding to -[cls newSel] when only the new name exists.
+static void AddRenamedInstanceMethod(const char *clsName, NSString *oldName, NSString *newName) {
+    Class cls = objc_getClass(clsName);
+    if (!cls) { CLog(@"skip -[%s %@]: class missing", clsName, oldName); return; }
+    SEL oldSel = NSSelectorFromString(oldName), newSel = NSSelectorFromString(newName);
+    if (class_getInstanceMethod(cls, oldSel)) { CLog(@"-[%s %@] exists", clsName, oldName); return; }
+    Method m = class_getInstanceMethod(cls, newSel);
+    if (!m) { CLog(@"skip -[%s %@]: no -%@ either", clsName, oldName, newName); return; }
+    class_addMethod(cls, oldSel, method_getImplementation(m), method_getTypeEncoding(m));
+    CLog(@"added -[%s %@] -> %@", clsName, oldName, newName);
+}
+
+// YouTube 21.x draws the progress bar with YTPlayerBarProgressDecorationView (the old
+// YTPlayerBarRectangleDecorationView is still compiled in but unused), so YT Plus's
+// SponsorBlock segments never get drawn. Call its decorator from the new view too.
+static void DrawSegmentsOnNewPlayerBar(void) {
+    Class cls = objc_getClass("YTPlayerBarProgressDecorationView");
+    SEL sel = @selector(drawRect:);
+    Method m = cls ? class_getInstanceMethod(cls, sel) : NULL;
+    if (!m) { CLog(@"skip segments: no -[YTPlayerBarProgressDecorationView drawRect:]"); return; }
+    typedef void (*DrawRect)(id, SEL, CGRect);
+    DrawRect orig = (DrawRect)method_getImplementation(m);
+    SEL drawSel = NSSelectorFromString(@"drawSegmentsDecorationView:");
+    __block int logged = 0;
+    method_setImplementation(m, imp_implementationWithBlock(^(id self, CGRect rect) {
+        orig(self, sel, rect);
+        Class decorator = objc_getClass("SBPlayerDecorator");
+        if (![decorator respondsToSelector:drawSel]) return;
+        ((void (*)(id, SEL, id))objc_msgSend)(decorator, drawSel, self);
+        if (logged++ == 0) CLog(@"drew SponsorBlock segments on YTPlayerBarProgressDecorationView");
+    }));
+    CLog(@"hooked -[YTPlayerBarProgressDecorationView drawRect:] for segments");
+}
+
 __attribute__((constructor)) static void YTPlusCompatInit(void) {
     @autoreleasepool {
         OpenLog();
@@ -125,5 +160,8 @@ __attribute__((constructor)) static void YTPlusCompatInit(void) {
         // dead-stripped in YouTube 21.x but the extension itself is still there.
         AddExtensionAccessor("YTIShareEntityEndpoint", @"shareEntityEndpoint",
                              @"YTIShareEntityEndpoint_shareEntityEndpoint", "YTICommand", 90650344);
+        // Renamed to contentPlayerResponse in YouTube 21.x; YT Plus calls it on video open.
+        AddRenamedInstanceMethod("YTPlayerViewController", @"playerResponse", @"contentPlayerResponse");
+        DrawSegmentsOnNewPlayerBar();
     }
 }
