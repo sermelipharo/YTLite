@@ -13,20 +13,21 @@ index a5eae4f..914da02 100644
  include $(THEOS_MAKE_PATH)/tweak.mk
 diff --git a/MusicSpeed.m b/MusicSpeed.m
 new file mode 100644
-index 0000000..2364291
+index 0000000..123d96e
 --- /dev/null
 +++ b/MusicSpeed.m
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,149 @@
 +// Music videos at 1x (YouSpeed option YSM1X): plays music videos at 1x even when a
 +// faster default speed is set (e.g. YouTube Plus's 1.25x). Logs to Documents/youspeed-music.log.
 +//
-+// A video counts as music when its category is "Music", when videoDetails.musicVideoType
-+// is set, or when the channel is an auto-generated "<artist> - Topic" channel. The iOS
-+// player response carries no category, so it is fetched once per video from the public
-+// web player endpoint (ephemeral session: no cookies or account, only the video ID).
++// A video counts as music the way YouTube itself decides it: the watch-next response
++// picks a topic-themed like animation, and music videos (covers included) get
++// "animated_like_music_*". As a fallback, videoDetails.musicVideoType being set or an
++// auto-generated "<artist> - Topic" channel also count.
 +#import <Foundation/Foundation.h>
 +#import <objc/runtime.h>
 +#import <objc/message.h>
++#import <string.h>
 +
 +static NSFileHandle *gLog;
 +
@@ -48,37 +49,23 @@ index 0000000..2364291
 +    @try { return [obj valueForKey:name]; } @catch (__unused NSException *e) { return nil; }
 +}
 +
-+static NSMutableDictionary<NSString *, NSString *> *gCategories; // videoID -> category ("" = unknown)
++static NSMutableDictionary<NSString *, NSNumber *> *gMusicByID; // videoID -> has the music like animation
 +
-+static void FetchCategory(NSString *videoID, void (^done)(void)) {
-+    if (!videoID.length || gCategories[videoID]) return;
-+    gCategories[videoID] = @"";
-+    static NSURLSession *session;
-+    static dispatch_once_t once;
-+    dispatch_once(&once, ^{ session = [NSURLSession sessionWithConfiguration:NSURLSessionConfiguration.ephemeralSessionConfiguration]; });
-+    NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"https://www.youtube.com/youtubei/v1/player?prettyPrint=false"]];
-+    req.HTTPMethod = @"POST";
-+    req.timeoutInterval = 10;
-+    [req setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-+    req.HTTPBody = [NSJSONSerialization dataWithJSONObject:@{
-+        @"context": @{@"client": @{@"clientName": @"WEB", @"clientVersion": @"2.20261201.01.00", @"hl": @"en"}},
-+        @"videoId": videoID,
-+    } options:0 error:nil];
-+    [[session dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
-+        NSDictionary *json = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
-+        id category = [json isKindOfClass:[NSDictionary class]] ? json[@"microformat"][@"playerMicroformatRenderer"][@"category"] : nil;
-+        dispatch_async(dispatch_get_main_queue(), ^{
-+            if ([category isKindOfClass:[NSString class]]) gCategories[videoID] = category;
-+            else { [gCategories removeObjectForKey:videoID]; MLog(@"%@: category lookup failed (%@)", videoID, error.localizedDescription ?: @"no category"); }
-+            done();
-+        });
-+    }] resume];
++// Records whether a watch-next response uses the music like animation.
++static NSString *NoteWatchNext(id response) {
++    NSString *videoID = Get(Get(Get(response, @"currentVideoEndpoint"), @"watchEndpoint"), @"videoId");
++    NSData *data = [response respondsToSelector:@selector(data)] ? [response data] : nil;
++    if (!videoID.length || !data) return nil;
++    static const char marker[] = "animated_like_music_";
++    BOOL music = memmem(data.bytes, data.length, marker, sizeof marker - 1) != NULL;
++    gMusicByID[videoID] = @(music);
++    return videoID;
 +}
 +
 +// Returns why the video is music, or nil when it is not (or not known yet).
 +static NSString *MusicReason(id playerVC) {
 +    NSString *videoID = Get(playerVC, @"contentVideoID");
-+    if ([gCategories[videoID] isEqualToString:@"Music"]) return @"category=Music";
++    if (gMusicByID[videoID].boolValue) return @"music like animation";
 +    id data = Get(Get(playerVC, @"contentPlayerResponse"), @"playerData");
 +    id details = Get(data, @"videoDetails");
 +    NSNumber *type = Get(details, @"musicVideoType");
@@ -126,19 +113,15 @@ index 0000000..2364291
 +    if (expectedID && ![videoID isEqual:expectedID]) return;
 +    NSString *reason = MusicReason(playerVC);
 +    float rate = CurrentRate(playerVC);
-+    if (!reason) { if (delay < 0) MLog(@"%@: not music (category %@)", videoID, gCategories[videoID]); return; }
++    if (!reason) { if (delay < 0) MLog(@"%@: not music", videoID); return; }
 +    if (rate == 1.0f) return;
-+    MLog(@"%@: music (%@), rate %.2f -> 1 (%@)", videoID, reason, rate, delay < 0 ? @"on category" : [NSString stringWithFormat:@"after %.1fs", delay]);
++    MLog(@"%@: music (%@), rate %.2f -> 1 (%@)", videoID, reason, rate, delay < 0 ? @"on watch-next" : [NSString stringWithFormat:@"after %.1fs", delay]);
 +    SetRate(playerVC, 1.0f);
 +}
 +
 +static void ApplyForVideo(id playerVC) {
 +    NSString *videoID = Get(playerVC, @"contentVideoID");
 +    __weak id weakVC = playerVC;
-+    FetchCategory(videoID, ^{
-+        id vc = weakVC;
-+        if (vc) CheckVideo(vc, videoID, -1);
-+    });
 +    CheckVideo(playerVC, nil, 0);
 +    for (NSNumber *delay in @[@0.4, @1.0, @2.0, @3.0]) {
 +        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -160,10 +143,22 @@ index 0000000..2364291
 +        ApplyForVideo(self);
 +    }));
 +    MLog(@"hooked -[YTPlayerViewController %@]", NSStringFromSelector(sel));
++
++    SEL nextSel = NSSelectorFromString(@"setWatchNextResponse:");
++    Method next = class_getInstanceMethod(cls, nextSel);
++    if (!next) { MLog(@"skip: no -[YTPlayerViewController setWatchNextResponse:]"); return; }
++    typedef void (*OrigNext)(id, SEL, id);
++    OrigNext origNext = (OrigNext)method_getImplementation(next);
++    method_setImplementation(next, imp_implementationWithBlock(^(id self, id response) {
++        origNext(self, nextSel, response);
++        NSString *videoID = NoteWatchNext(response);
++        if (videoID) CheckVideo(self, videoID, -1);
++    }));
++    MLog(@"hooked -[YTPlayerViewController setWatchNextResponse:]");
 +}
 +
 +void YouSpeedMusicInit(void) {
-+    gCategories = [NSMutableDictionary new];
++    gMusicByID = [NSMutableDictionary new];
 +    NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
 +    NSString *path = [docs stringByAppendingPathComponent:@"youspeed-music.log"];
 +    [[NSFileManager defaultManager] createFileAtPath:path contents:nil attributes:nil];
