@@ -94,7 +94,7 @@ built=0
 used=()
 for n in "${order[@]}"; do
   repo=$(field "$n" 2); dir=${repo#*/}; dir=${dir#local:}; sub=$(field "$n" 4); args=$(field "$n" 5); out=$(field "$n" 7)
-  patches=$(cat "$PATCHES/$n"/*.patch 2>/dev/null | sha256sum | cut -c1-8)
+  patches=$({ cat "$PATCHES/$n"/*.patch 2>/dev/null || true; } | sha256sum | cut -c1-8)
   key="$n-$(rev "$WS/$dir" | cut -c1-12)-$(printf '%s' "$args" | sha256sum | cut -c1-8)-$patches-$base.deb"
   used+=("$key")
   if [ -f "$DEB_CACHE/$key" ]; then
