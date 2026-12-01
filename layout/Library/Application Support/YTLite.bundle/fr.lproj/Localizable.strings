@@ -1,10 +1,37 @@
+/* Account section */
+"Account" = "Account";
+"SkipLogInAlert" = "Suppress login reminder";
+"LogIn" = "Log in";
+"ManageAccount" = "Manage account";
+"AccessDenied" = "Access denied";
+"LogOut" = "Log out";
+"LogOutTitle" = "Log out";
+"LogOutMessage" = "Are you sure you want to continue?";
+"FeaturesNotActivated" = "You are not logged in. To access YouTube Plus features, please log in to an account with an active subscription.";
+
+/* Account status */
+"Access.Status" = "Status";
+"Access.Active" = "Active";
+"Access.AccountRequired" = "Account required";
+"Access.LogIn" = "Log in";
+"Access.DeviceLimit" = "Device limit reached";
+"Access.DeviceNotRegistered" = "Device is not linked";
+"Access.InsufficientPlan" = "Subscription level is too low";
+"Access.NotFound" = "Account not found";
+"Access.AppNotFound" = "App is not registered";
+"Access.SignInAgain" = "Sign in again";
+"Access.RequestError" = "Request error";
+
 /* Main section */
 "Main" = "Principal";
+"Search" = "Search";
 
 /* Downloading options */
 "Downloading" = "Téléchargement";
 "DownloadManager" = "Gestionnaire de téléchargement";
 "DownloadManagerDesc" = "Remplace l'action du bouton 'Télécharger' sous le lecteur par un Gestionnaire de téléchargement, permettant de télécharger la vidéo, l'audio, l'image miniature et de copier les informations de la vidéo.";
+"ReplaceDownloadMenu" = "Remplacer « Télécharger » dans le menu";
+"ReplaceDownloadMenuDesc" = "Ouvre le formulaire de téléchargement YTPlus au lieu de celui d'origine.";
 "PostManager" = "Gestionnaire de publications";
 "PostManagerDesc" = "Permet de copier le texte de la publication et de la sauvegarder en tant qu'image par un appui long.";
 "SaveProfilePhoto" = "Enregistrer la photo de profil";
@@ -19,8 +46,10 @@
 
 "PostDownloadAction" = "Action post-téléchargement";
 "PostDownloadDesc" = "L'action sélectionnée sera effectuée une fois le téléchargement de la vidéo terminé.";
+"SaveToDownloads" = "Downloads";
 "SaveToPhotos" = "Enregistrer dans Photos";
 "Share" = "Partager";
+"SaveToPrivate" = "Private section";
 "Copy" = "Copy";
 "Ask" = "Demander";
 "DownloadCompleted" = "Téléchargement terminé";
@@ -53,6 +82,8 @@
 "RemoveCastDesc" = "Masque le bouton Cast de la barre de navigation.";
 "RemoveNotifications" = "Masquer le bouton Notifications";
 "RemoveNotificationsDesc" = "Masque le bouton Notifications de la barre de navigation.";
+"RemoveMessages" = "Hide Messages button";
+"RemoveMessagesDesc" = "Hides Messages button from the Navigation bar.";
 "RemoveSearch" = "Masquer le bouton Recherche";
 "RemoveSearchDesc" = "Masque le bouton Recherche de la barre de navigation.";
 "RemoveVoiceSearch" = "Masquer le bouton Recherche vocale";
@@ -61,10 +92,9 @@
 "StickyNavbarDesc" = "Fixe la barre de navigation pour qu'elle reste visible lors du défilement.";
 "NoSubbar" = "Masquer la sous-barre";
 "NoSubbarDesc" = "Masque la sous-barre (Tous, Nouveautés, En direct, etc.) sous la barre de navigation.";
-"NoYTLogo" = "Supprimer le logo YouTube";
-"NoYTLogoDesc" = "Supprime le logo YouTube de la barre de navigation.";
-"PremiumYTLogo" = "Afficher le logo YouTube Premium";
-"PremiumYTLogoDesc" = "Affiche le logo YouTube Premium dans la barre de navigation.";
+"LogoImage" = "Logo image";
+"LogoImageDesc" = "Replaces the YouTube logo with the one selected in the navigation bar.";
+"NoLogo" = "Remove logo";
 
 /* Feed options */
 "Feed" = "Feed";
@@ -78,14 +108,22 @@
 "RemoveCommunityPostsDesc" = "Supprime les publications communautaires du fil d'actualité.";
 "RemoveMixPlaylists" = "Supprimer les mix";
 "RemoveMixPlaylistsDesc" = "Supprime les playlists de mix générées par YouTube du fil d'actualité.";
+"RemovePlaylists" = "Remove playlists";
+"RemovePlaylistsDesc" = "Removes playlist cards from the feed.";
+"KeepPlaylistsInSubscriptions" = "Keep playlists in Subscriptions";
+"KeepPlaylistsInSubscriptionsDesc" = "Prevents removing playlists from Subscriptions tab.";
 "RemoveLiveVids" = "Supprimer les vidéos en direct";
 "RemoveLiveVidsDesc" = "Supprime les vidéos en direct de l'onglet Accueil.";
+"RemoveUpcomingLives" = "Remove upcoming streams";
+"RemoveUpcomingLivesDesc" = "Removes scheduled stream announcements from the feed.";
 "RemoveHorizontalFeeds" = "Supprimer les fils horizontaux";
 "RemoveHorizontalFeedsDesc" = "Supprime tous les fils horizontaux (Actualités, Continuer à regarder, Collections de publications, etc.) de l'onglet Accueil.";
 "RemoveMoreTopics" = "Supprimer \"Plus de sujets\"";
 "RemoveMoreTopicsDesc" = "Supprime \"Plus de sujets\" du fil d'actualité.";
 "RemovePlayables" = "Remove playables";
 "RemovePlayablesDesc" = "Removes playables (mini-games) from the feed.";
+"RemoveMembersOnly" = "Remove members-only videos";
+"RemoveMembersOnlyDesc" = "Removes videos available to channel members only from the feed.";
 "FixAlbums" = "Réparer les miniatures";
 "FixAlbumsDesc" = "Répare l'affichage des miniatures pour les utilisateurs russes.";
 
@@ -101,18 +139,44 @@
 "Custom" = "Sélectionner manuellement";
 "CustomAudioTrack" = "Piste audio sélectionnée";
 "CustomAudioTrackDesc" = "Specifies the preferred audio track language to use for playback, if available";
+"IgnoreAutoDub" = "Ignore auto-dubbed tracks";
+"IgnoreAutoDubDesc" = "Skips manual selection if the preferred language track is auto-dubbed.";
 "CustomCaptions" = "Sous-titres sélectionnés";
 "CustomCaptionsDesc" = "Specifies the preferred captions language to display, if available";
+"AddLanguage" = "Add language";
 "AutoGenCaps" = "Sous-titres générés automatiquement";
 "AutoGenCapsDesc" = "Si les sous-titres sélectionnés ne sont pas trouvés, YouTube Plus essaiera de sélectionner soit une traduction des sous-titres originaux, soit une traduction des sous-titres générés automatiquement.";
+"CaptionsIfNoAudio" = "Captions if no preferred audio";
+"CaptionsIfNoAudioDesc" = "If the video has no audio track in your languages, captions in the selected languages are turned on.";
+"FixPlayback" = "Fix playback";
+"FixPlaybackDesc" = "Helps with playback problems on older devices and sideloaded apps. If videos play fine for you, it's better to leave this off.";
+"FixPlayback.Enabled" = "Playback failed, so the playback fix was turned on. You can turn it off in player settings.";
+"FixPlayback.TurnOff" = "Turn off now";
+"NoSharePlayPrompt" = "Don't offer SharePlay";
+"NoSharePlayPromptDesc" = "YouTube won't ask to start SharePlay when you watch during a FaceTime call. You can still join SharePlay started by others.";
 
 "Player.Interface" = "Interface";
+"SleepTimer" = "Sleep timer";
+"SleepTimerDesc" = "Displays sleep timer button on the overlay and to the tab bar long-press menu.";
 "SpeedControls" = "Contrôles de la vitesse";
 "SpeedControlsDesc" = "Affiche les boutons de contrôle de la vitesse sur l'overlay";
 "MuteButton" = "Mute button";
 "MuteButtonDesc" = "Displays a button to mute or unmute the volume on the overlay.";
 "LockButton" = "Lock button";
 "LockButtonDesc" = "Displays a button to quickly lock the overlay screen and switch to fullscreen mode.";
+"OverlayButtonsOrder" = "Overlay buttons order";
+"OverlayButtonsOrderDesc" = "Sets the order of YTPlus buttons in the player overlay.";
+"ResetOrder" = "Reset order";
+"Player.ButtonsFirstRow" = "First row buttons";
+"Player.ButtonsSecondRow" = "Second row buttons";
+"LoopButton" = "Loop button";
+"LoopButtonDesc" = "Displays a button that loops the current video. YouTube drops the loop on every new video, so the mode is set again each time.";
+"FullscreenButton" = "Fullscreen to the right";
+"FullscreenButtonDesc" = "Adds a button that opens fullscreen rotated the other way than the YouTube one, even with rotation lock on.";
+"PiPButton" = "Picture in Picture button";
+"PiPButtonDesc" = "Displays a button that turns Picture in Picture on and off for backgrounding.";
+"HideOverlayTitle" = "Hide video title";
+"HideOverlayTitleDesc" = "Hides the video title in fullscreen overlay.";
 "HideAutoplay" = "Masquer le bouton de lecture automatique";
 "HideAutoplayDesc" = "Masque le bouton de lecture automatique de l'overlay.";
 "HideSubs" = "Masquer le bouton Sous-titres";
@@ -121,16 +185,12 @@
 "HidePrevNextDesc" = "Masque les boutons vidéo Précédent et Suivant de l'overlay.";
 "ReplacePrevNext" = "Boutons Avance rapide et Retour rapide";
 "ReplacePrevNextDesc" = "Remplace les boutons vidéo Précédent et Suivant par des boutons Avance rapide et Retour rapide dans l'overlay.";
-"RememberLoopMode" = "Mémoriser le mode de lecture en boucle";
-"RememberLoopModeDesc" = "Mémorise le dernier mode de lecture en boucle sélectionné dans le menu du lecteur.";
 "FullscreenToTheLeft" = "Plein écran en rotation vers la gauche";
 "FullscreenToTheLeftDesc" = "Fullscreen mode will rotate the device to the left orientation instead of the usual right.";
 "PortraitFullscreen" = "Mode plein écran en portrait";
 "PortraitFullscreenDesc" = "Active la prise en charge du plein écran en mode portrait.";
 "ClassicQuality" = "Sélection de qualité classique";
 "ClassicQualityDesc" = "Restaure le menu de sélection de qualité vidéo classique.";
-"ExtraSpeedOptions" = "Options de vitesse supplémentaires";
-"ExtraSpeedOptionsDesc" = "Ajoute des options de vitesse de lecture supplémentaires au menu de vitesse.";
 "NoDarkBg" = "Supprimer l'arrière-plan sombre";
 "NoDarkBgDesc" = "Supprime l'arrière-plan sombre de l'overlay.";
 "NoEndScreenCards" = "Masquer les cartes de fin d'écran";
@@ -139,6 +199,10 @@
 "NoAutonavEndScreenCardsDesc" = "Masque l'écran qui montre ce que vous pouvez lire ensuite après la fin de la lecture. Désactiver cette option désactive également la lecture automatique";
 "NoFullscreenActions" = "Désactiver les actions en plein écran";
 "NoFullscreenActionsDesc" = "Désactive le panneau d'actions en mode plein écran.";
+"NoMoreVideosButton" = "Hide more videos button";
+"NoMoreVideosButtonDesc" = "Hides the more videos button in fullscreen mode.";
+"NoHudMsgs" = "Disable snackbars";
+"NoHudMsgsDesc" = "Prevents YouTube from showing on-screen HUD messages.";
 "PersistentProgressBar" = "Barre de progression persistante";
 "PersistentProgressBarDesc" = "Affiche toujours la barre de progression dans le lecteur";
 "RedProgressBar" = "Barre de progression rouge";
@@ -177,6 +241,14 @@
 "PlayerNoSaveDesc" = "Removes \"Save\" button under player.";
 "PlayerNoReport" = "Remove \"Report\" button";
 "PlayerNoReportDesc" = "Removes \"Report\" button under player.";
+"PlayerNoHype" = "Remove \"Hype\" button";
+"PlayerNoHypeDesc" = "Removes \"Hype\" button under player.";
+"PlayerNoAsk" = "Remove \"Ask\" button";
+"PlayerNoAskDesc" = "Removes \"Ask\" button under player.";
+"PlayerNoStopAds" = "Remove \"Stop ads\" button";
+"PlayerNoStopAdsDesc" = "Removes \"Stop ads\" button under player.";
+"OpenVidsInYTPlus" = "Ouvrir les vidéos dans le lecteur YTPlus";
+"OpenVidsInYTPlusDesc" = "Lit la vidéo du fil dans notre lecteur au lieu de celui de YouTube.";
 
 "ProgressBarStyle" = "Progress bar style";
 "SolidColor" = "Solid color";
@@ -204,6 +276,14 @@
 "AutoFullscreenDesc" = "Lance automatiquement les vidéos en mode plein écran.";
 "ExitFullscreen" = "Quitter le mode plein écran à la fin";
 "ExitFullscreenDesc" = "Quitte le mode plein écran à la fin de la lecture de la vidéo.";
+"SuppressUnmute" = "Keep preview muted on volume keys";
+"SuppressUnmuteDesc" = "Stops the volume buttons from unmuting inline previews.";
+
+"Player.ControlCenter" = "Control Center";
+"RcSkipBackward" = "Skip backward";
+"RcSkipBackwardDesc" = "Replaces the previous track button in Control Center with a skip backward button by a set number of seconds.";
+"RcSkipForward" = "Skip forward";
+"RcSkipForwardDesc" = "Replaces the next track button in Control Center with a skip forward button by a set number of seconds.";
 
 "Player.Gestures" = "Gestes";
 "CompactToast" = "Compact toast";
@@ -215,18 +295,24 @@
 "ActivationAreaWidth" = "Gesture activation width";
 "ActivationAreaWidthDesc" = "This value determines the gesture recognition zone in pixels for the left and right sides of the screen.\n\nThe maximum allowed value is one-third of the screen width.\n\nAdjusting this setting is useful to prevent accidental activation when attempting to minimize or expand the player.";
 "HoldToSpeed" = "Maintenir pour accélérer";
-"HoldToSpeedDesc" = "Sets the playback speed triggered by a long press on the player";
+"HoldToSpeedDesc" = "Sets the playback speed triggered by a long press on the player.\n\nStandard: 0.25×–5× with fixed steps\nExtended: 0.25×–10× with 0.05× steps";
+"Standard" = "Standard";
+"Extended" = "Extended";
 "AdjustWithFinger" = "Ajuster la vitesse par gestes";
 "AdjustWithFingerDesc" = "Permet d'ajuster la vitesse de lecture par un appui long sur le lecteur et en déplaçant le doigt vers le haut et le bas";
 "PreserveSpeed" = "Lock speed";
 "PreserveSpeedDesc" = "Locks at adjusted speed after gesture completion.";
 "SeekAnywhere" = "Glisser pour chercher";
 "SeekAnywhereDesc" = "Permet de contrôler la recherche de lecture en glissant vers la gauche et la droite.";
+"SeekAnywhereFeed" = "Seek in feed player";
+"SeekAnywhereFeedDesc" = "Swipe left or right on feed videos to seek.";
 "SeekMethod" = "Méthode de recherche";
 "SeekMethodDesc" = "Independent: Free fast scrolling across the entire video duration. Only the seek sensitivity is respected.\n\nDuration-based: The scrolling strength will depend on the length of the video and the seek sensitivity. This can be useful for long videos to prevent scrolling through large sections of the video.";
 "Independent" = "Indépendant";
 "DurationBased" = "Basé sur la durée";
 "SeekSensitivity" = "Sensibilité de recherche";
+"TapToSeek" = "Tap to seek";
+"TapToSeekDesc" = "Quickly jump to any point by tapping the progress bar.";
 "TwoFingerTapToPause" = "Pause avec deux doigts";
 "TwoFingerTapToPauseDesc" = "Met en pause/reprend la lecture en tapant sur l'écran avec deux doigts.";
 "TwoFingerPanToBrightness" = "Ajuster la luminosité";
@@ -251,6 +337,8 @@
 "ScrollToNext" = "Scroll to next";
 "Stop" = "Stop";
 "AutoSkipShorts" = "Auto-skip des Shorts";
+"ForceBestQuality" = "Force quality";
+"ForceBestQualityDesc" = "Disables Shorts quality selection, allowing the player to automatically pick the most suitable quality.";
 "ShortsOnlyMode" = "Mode Shorts uniquement";
 "ShortsOnlyModeDesc" = "Limite les fonctionnalités de YouTube à la visualisation des Shorts uniquement.";
 "RestrictShorts" = "Limit Shorts";
@@ -259,21 +347,27 @@
 "ShortsProgressDesc" = "Affiche la barre de progression dans l'overlay des Shorts.";
 "SpeedByLongTap" = "Augmenter la vitesse de lecture des Shorts";
 "SpeedByLongTapDesc" = "Permet d'accélérer la lecture en appuyant longuement sur une certaine partie de l'écran.";
-"SpeedLocation" = "Emplacement d'activation";
+"LeftSide" = "Left side";
+"RightSide" = "Right side";
+"BothSides" = "Both sides";
 "PinchToFullscreenShorts" = "Pincer pour le plein écran";
 "PinchToFullscreenShortsDesc" = "Gère la visibilité de l'overlay avec les gestes de pincement, affichant les Shorts en mode plein écran.";
 "ShortsToRegular" = "Shorts vers vidéos normales";
 "ShortsToRegularDesc" = "Ouvre les vidéos Shorts en tant que vidéos normales.";
+"RemoveShortsPosts" = "Remove posts";
+"RemoveShortsPostsDesc" = "Removes posts from the feed.";
 "RemoveShortsLive" = "Remove live videos";
 "RemoveShortsLiveDesc" = "Removes live videos from the feed.";
 
 "ShortsInterface" = "Interface";
+"HideShortsProducts" = "Hide products";
+"HideShortsProductsDesc" = "Hides product stickers added by the author.";
 "HideShortsLogo" = "Masquer le logo Shorts";
 "HideShortsLogoDesc" = "Masque le logo Shorts dans le coin supérieur gauche.";
 "HideShortsSearch" = "Masquer le bouton de recherche";
 "HideShortsSearchDesc" = "Masque le bouton de recherche de l'overlay Shorts.";
-"HideShortsCamera" = "Masquer le bouton de l'appareil photo";
-"HideShortsCameraDesc" = "Masque le bouton de l'appareil photo de l'overlay Shorts.";
+"HideShortsMute" = "Hide Mute button";
+"HideShortsMuteDesc" = "Hides the sound toggle from the Shorts top bar.";
 "HideShortsMore" = "Masquer le bouton Plus (⋮)";
 "HideShortsMoreDesc" = "Masque le bouton Plus (⋮) de l'overlay Shorts. Il est également accessible en appuyant longuement sur l'écran.";
 
@@ -281,6 +375,8 @@
 "HideCarouselSubDesc" = "Removes Subscriptions button that appears in paused state.";
 "HideCarouselLive" = "Hide Live";
 "HideCarouselLiveDesc" = "Removes Live button that appears in paused state.";
+"HideCarouselLens" = "Hide Lens";
+"HideCarouselLensDesc" = "Removes Lens button that appears in paused state.";
 "HideCarouselTrends" = "Hide Trends";
 "HideCarouselTrendsDesc" = "Removes Trends button that appears in paused state.";
 "HideCarouselShop" = "Hide Shop";
@@ -288,14 +384,16 @@
 
 "HideShortsLike" = "No Like button";
 "HideShortsLikeDesc" = "Removes the Like button from the action bar.";
-"HideShortsDislike" = "No Dislike button";
-"HideShortsDislikeDesc" = "Removes the Dislike button from the action bar.";
 "HideShortsComments" = "No Comments button";
 "HideShortsCommentsDesc" = "Removes the Comments button from the action bar.";
 "HideShortsShare" = "No Share button";
 "HideShortsShareDesc" = "Removes the Share button from the action bar.";
 "HideShortsRemix" = "No Remix button";
 "HideShortsRemixDesc" = "Removes the Remix button from the action bar.";
+"HideShortsAudioButton" = "No Audio button";
+"HideShortsAudioButtonDesc" = "Removes the Audio button from the action bar.";
+"HideShortsDownload" = "No Download button";
+"HideShortsDownloadDesc" = "Removes the YouTube Plus download button from the action bar.";
 "HideShortsSuggestion" = "No suggestions";
 "HideShortsSuggestionDesc" = "Removes the button with suggestions, such as Add to playlist, Super Thanks, etc.";
 "HideShortsSubscribe" = "No follow button";
@@ -308,6 +406,8 @@
 "HideShortsSourceDesc" = "Removes the button that navigates to the full video or another Short video.";
 "HideShortsAudio" = "No audio indicator";
 "HideShortsAudioDesc" = "Removes the line indicating the audio used in the Shorts.";
+"HideShortsCommentBar" = "No comment bar";
+"HideShortsCommentBarDesc" = "Removes the comment bar in Shorts played from a user's profile.";
 
 /* Tab bar options */
 "Tabbar" = "Barre d'onglets";
@@ -321,6 +421,109 @@
 "FEhistory" = "Historique";
 "FEpost_home" = "Posts";
 "VLWL" = "À regarder plus tard";
+"FEhype_leaderboard" = "Hype";
+"UC-9-kyTW8ZkZNDHQJ6FgpwQ" = "Music";
+"UC4R8DWoMoI7CAwX8_LjQHig" = "Live";
+"UCOpNcN46UbXVtpKMrmU4Abg" = "Gaming";
+"UCEgdi0XIXXZ-qJOFPf4JSKw" = "Sports";
+"FEnotifications_inbox" = "Notifications";
+"FEytp_downloads" = "Downloads";
+
+/* Downloads tab */
+"Downloads.Select" = "Select";
+"Downloads.SelectAll" = "Select all";
+"Downloads.DeselectAll" = "Deselect all";
+"Downloads.Selected" = "Actions for selected";
+"Close" = "Close";
+"Settings" = "Settings";
+"Downloads.Downloading" = "Downloading";
+"Downloads.All" = "All";
+"Downloads.Videos" = "Videos";
+"Downloads.Shorts" = "Shorts";
+"Downloads.Audio" = "Audio";
+"Downloads.Playlists" = "Playlists";
+"Downloads.Private" = "Private";
+"Downloads.Newest" = "Newest";
+"Downloads.Oldest" = "Oldest";
+"Downloads.Largest" = "Largest";
+"Downloads.Smallest" = "Smallest";
+"Downloads.Paused" = "Paused";
+"Downloads.Queued" = "Queued…";
+"Downloads.Interrupted" = "Interrupted";
+"Downloads.WaitingForConversion" = "Waiting for conversion…";
+"SlowerConversion" = "Slower conversion";
+"Downloads.Error.Offline" = "No connection";
+"Downloads.Error.Timeout" = "Timed out";
+"Downloads.Empty" = "Nothing downloaded yet";
+"Downloads.Unlock" = "Unlock";
+"Downloads.UnlockReason" = "Unlock private downloads";
+"Downloads.PrivateDownload" = "Private download";
+"Downloads.Added" = "Added to downloading list";
+"DownloadLater" = "Download later";
+"Downloads.SavedForLater" = "Saved to download later";
+"Downloads.WaitingToStart" = "Waiting to start";
+"Downloads.Queue" = "Queue";
+"Downloads.ParallelDownloads" = "Simultaneous downloads";
+"Downloads.ParallelDownloadsDesc" = "How many files are downloaded at once. The rest wait their turn.";
+"Downloads.ParallelConversions" = "Simultaneous processing";
+"Downloads.ParallelConversionsDesc" = "How many files are merged, cut or re-encoded at once. More than one is usually slower than one after another.";
+"Downloads.AlreadyDownloaded" = "Everything is already downloaded";
+"Downloads.Duplicate.Video" = "This video is already in downloads";
+"Downloads.Duplicate.Playlist" = "This playlist is already in downloads";
+"Downloads.Duplicate.Message" = "It will be saved as a separate copy. Continue?";
+"Downloads.Duplicate.Playlist.Message" = "Files already downloaded will be skipped — only the missing ones are fetched. Continue?";
+"Downloads.StopConverting" = "Stop converting?";
+"Downloads.StopConverting.Message" = "The downloaded video and audio can be saved as they are and re-encoded later.";
+"Downloads.SaveWithoutEncoding" = "Save without re-encoding";
+"Downloads.StopOperation" = "Stop";
+"Downloads.StopOperation.Message" = "The file will stay unchanged.";
+"Downloads.Menu.Share" = "Share";
+"Downloads.Menu.SaveToPhotos" = "Save to Photos";
+"Downloads.Menu.Rename" = "Rename";
+"Downloads.Menu.VisitChannel" = "Visit creator's profile";
+"Downloads.Menu.OpenInYouTube" = "Open video in YouTube";
+"Downloads.Menu.OpenPlaylist" = "Open playlist in YouTube";
+"Downloads.DeletePlaylist" = "Delete playlist?";
+"Downloads.DeletePlaylist.Message" = "All of its downloads will be removed.";
+"Downloads.Swipe.Playlist" = "Playlist";
+"Downloads.Menu.Reencode" = "Re-encode";
+"Downloads.Menu.MoveToPrivate" = "Move to Private section";
+"Downloads.Menu.MoveToPublic" = "Move back to Public sections";
+"Downloads.Menu.MoveTo" = "Move to…";
+"Downloads.Menu.AllDownloads" = "All downloads";
+"Player.Unplayable" = "This file can't be played";
+"Player.Unplayable.Message" = "This format is not supported by your device. Re-encode to H.264?";
+"Player.Position" = "%ld / %ld • %@";
+"Player.AutoPlayNext" = "Auto-play next";
+"Player.TwoFingerToggle" = "Two-finger play/pause";
+"Player.RememberProgress" = "Remember progress";
+"Player.RememberProgressPlaylists" = "Remember progress in playlists";
+"Player.MoreOptions" = "More options";
+"Player.SkipButtons" = "Skip buttons";
+"Player.Skip.Tracks" = "Previous and Next";
+"Player.Skip.Seek" = "Fast forward and rewind";
+"Player.Skip.Disabled" = "Disable";
+"Player.Ambient" = "Ambient mode";
+"Player.Ambient.Soft" = "Soft";
+"Player.Ambient.Medium" = "Medium";
+"Player.Ambient.Maximum" = "Maximum";
+"Player.FullscreenDirection" = "Fullscreen direction";
+"Player.Direction.Default" = "Default";
+"Player.Direction.Inverted" = "Inverted";
+"Player.DefaultLayout" = "Default layout";
+"Player.Layout.PlayerAndList" = "Player and list";
+"Player.Layout.Landscape" = "Landscape fullscreen";
+"Player.Layout.PortraitFullscreen" = "Portrait fullscreen";
+"Player.Layout.Adaptive" = "Adaptive fullscreen";
+"Player.ClosesYouTube" = "Close the YouTube player?";
+"Player.ClosesYouTube.Message" = "Playing in two players at once can lead to unexpected issues. The YouTube one will be closed.";
+"Downloads.Deleted" = "Deleted";
+"Downloads.MovedToPrivate" = "Moved to Private";
+"Downloads.MovedToPublic" = "Moved back to Public";
+"Downloads.Moved" = "Moved";
+"Undo" = "Undo";
+"Downloads.Swipe.Channel" = "Channel";
+"Downloads.Swipe.Video" = "Video";
 
 "TranslucentBar" = "Translucent tab bar";
 "RemoveLabels" = "Supprimer les sous-titres";
@@ -335,10 +538,14 @@
 
 /* Interface options */
 "Interface" = "Interface";
+"LiquidGlass" = "Liquid Glass";
+"LiquidGlassDesc" = "Adapts some elements to Liquid Glass.";
 "OledTheme" = "Thème OLED";
 "OledThemeDesc" = "Change toutes les couleurs sombres en noir OLED";
 "OledKeyboard" = "OLED keyboard";
 "OledKeyboardDesc" = "Applies OLED black theme for dark keyboard";
+"FloatingKeyboard" = "Floating keyboard";
+"FloatingKeyboardDesc" = "Force-enables the floating keyboard. Useful for iPhones with iPad style spoofing. Note: Works ONLY when iPad style is selected.";
 "NoSearchHistory" = "Masquer l'historique de recherche";
 "NoSearchHistoryDesc" = "Masque visuellement l'historique de recherche et les suggestions. Note : Votre historique de recherche sera toujours accessible dans vos autres clients YouTube.";
 "StickSortComments" = "Épingler l'en-tête des commentaires";
@@ -354,6 +561,9 @@
 
 "StartupAnimation" = "Animation de démarrage";
 "StartupAnimationDesc" = "Affiche l'animation de chargement de YouTube au démarrage";
+"SelectCustomAnimation" = "Select custom animation";
+"VideoTooLong" = "Video must not exceed 10 seconds";
+"MediaNotFound" = "Media not found";
 
 "InterfaceStyle" = "Style d'interface";
 
@@ -362,6 +572,8 @@
 "Floating" = "Flottant";
 
 "Other" = "Other";
+"NoLinkTracking" = "Disable link tracking";
+"NoLinkTrackingDesc" = "Prevents tracking information from being sent when tapping links. Opens links directly instead of going through Google redirects.";
 "NoShareChunk" = "Remove share identifier";
 "NoShareChunkDesc" = "Removes the \"si=identifier\" parameter from shared links. A good alternative to the \"Native share sheet\" option as YouTube continues to improve its sharing menu.";
 "AutoCheckLinks" = "Auto-check clipboard";
@@ -374,6 +586,10 @@
 "RemoveCommentGuidelinesDesc" = "Removes pinned guidelines from the comments section.";
 "RemovePlayNext" = "Supprimer \"Placer en première position dans la file d'attente\"";
 "RemovePlayNextDesc" = "Supprime l'option \"Placer en première position dans la file d'attente\" du menu.";
+"RemovePlayLast" = "Remove \"Play last in queue\"";
+"RemovePlayLastDesc" = "Removes \"Play last in queue\" option from menu.";
+"RemovePlayOnDifferent" = "Remove \"Play on different device\"";
+"RemovePlayOnDifferentDesc" = "Removes \"Play on different device\" option from menu.";
 "RemoveDownloadMenu" = "Supprimer \"Télécharger\"";
 "RemoveDownloadMenuDesc" = "Supprime l'option \"Télécharger\" du menu.";
 "RemoveWatchLaterMenu" = "Supprimer \"Enregistrer pour plus tard\"";
@@ -386,6 +602,8 @@
 "RemoveNotInterestedMenuDesc" = "Supprime l'option \"Pas intéressé\" du menu.";
 "RemoveDontRecommendMenu" = "Supprimer \"Ne pas recommander la chaîne\"";
 "RemoveDontRecommendMenuDesc" = "Supprime l'option \"Ne pas recommander la chaîne\" du menu.";
+"RemoveFeedbackMenu" = "Remove \"Feedback\"";
+"RemoveFeedbackMenuDesc" = "Removes \"Feedback\" option from menu.";
 "RemoveReportMenu" = "Supprimer \"Signaler\"";
 "RemoveReportMenuDesc" = "Supprime l'option \"Signaler\" du menu.";
 "RemoveRemixMenu" = "Remove \"Remix\"";
@@ -406,9 +624,11 @@
 "SegmentsInMiniPlayerDesc" = "Affiche les segments colorés sur la barre de progression du mini-lecteur.";
 "SegmentSkipAudio" = "Notification audio";
 "SegmentSkipAudioDesc" = "Joue une notification audio lors du saut d'un segment.";
+"SegmentSkipFeedback" = "Haptic feedback";
+"SegmentSkipFeedbackDesc" = "Plays a haptic feedback when skipping a segment.";
 "DurationWithoutSegments" = "Afficher la nouvelle durée";
 "DurationWithoutSegmentsDesc" = "Affiche la durée totale sans les segments.";
-
+"MinimumSkipDuration" = "Minimum duration to skip";
 "SkipAlertDuration" = "Durée de l'alerte de saut";
 "UnskipAlertDuration" = "Durée de l'alerte d'annulation de saut";
 
@@ -471,6 +691,113 @@
 "SkipToSegment" = "Would you like to jump to the highlight?";
 "Unskip" = "Annuler le saut";
 
+/* Discord RPC */
+"DiscordRPC" = "Discord RPC Integration";
+"EnableDiscordRPC" = "Enable Discord RPC";
+"EnableDiscordRPCDesc" = "Show what you're watching in your Discord status.";
+"RPC.OverlayButton" = "Show button in player overlay";
+"RPC.OverlayButtonDesc" = "Adds a Discord RPC toggle button to the video player overlay.";
+"RPC.DisableServerAlerts" = "Disable server reminders";
+"RPC.DisableServerAlertsDesc" = "Suppresses alerts when the desktop server is unreachable.";
+"RPC.Address" = "Server Address";
+"RPC.AddressDesc" = "Enter the address shown in the YouTube Plus RPC app on your desktop.";
+
+"RPC.Information" = "Server Configuration";
+"RPC.HowTo" = "How to set up (tutorial)";
+
+"RPC.MissingServerAddress" = "Please enter the server address in Discord RPC settings.";
+"RPC.LocalPermissionRequired" = "Local Network access is required. Please enable it in Settings → YouTube.";
+"RPC.DesktopServerRequired" = "Desktop server is not reachable. Make sure YouTube Plus RPC is running on your computer and both devices are on the same Wi-Fi network.";
+"RPC.OpenSettings" = "Open Settings";
+
+/* Parental control */
+"Parental.Title" = "Parental control";
+"Parental.Footer" = "YouTube and YouTube Plus settings, account switching and the tab bar menu require a passcode. To prevent the app from being deleted or replaced, use iOS Screen Time.";
+"Parental.TurnOn" = "Turn on parental control";
+"Parental.TurnOff" = "Turn off parental control";
+"Parental.ChangePin" = "Change passcode";
+"Parental.TurnedOff" = "Parental control turned off";
+"Parental.SaveFailed" = "Couldn't save the passcode to the keychain";
+"Parental.SetPin" = "Set passcode";
+"Parental.SetPinDesc" = "Enter a 4- or 6-digit passcode twice.";
+"Parental.NewPin" = "Passcode";
+"Parental.RepeatPin" = "Repeat passcode";
+"Parental.RecoveryCode" = "Recovery code";
+"Parental.RecoveryCodeDesc" = "Save this code somewhere safe. It's the only way to turn off parental control if you forget the passcode, and it won't be shown again.";
+"Parental.EnterRecoveryDesc" = "Enter the recovery code to turn off parental control.";
+"Parental.EnterPin" = "Enter passcode";
+"Parental.WrongPin" = "Wrong passcode";
+"Parental.LockedOut" = "Too many attempts. Try again in %@";
+"Parental.Forgot" = "Forgot?";
+"Parental.UnlockedFor" = "Access open · %@";
+"Parental.LockNow" = "Lock now";
+"Parental.LockNowDesc" = "Close access to settings now? The passcode will be required again.";
+"Parental.RestrictedMode" = "Restricted mode";
+"Parental.RestrictedModeDesc" = "Turns on YouTube's own restricted mode.";
+"Parental.Links" = "Block external links";
+"Parental.LinksDesc" = "Links from descriptions and comments won't open in the browser or other apps without the passcode.";
+"Parental.Links.Blocked" = "Link blocked";
+"Parental.Links.Open" = "Open with passcode";
+"Parental.History" = "Watch history";
+"Parental.HistoryDesc" = "Videos and Shorts watched for more than 10 seconds while parental control is on.";
+"Parental.History.Empty" = "Watch history is empty";
+"Parental.History.Clear" = "Clear watch history";
+"Parental.History.ClearDesc" = "All entries will be deleted. This can't be undone.";
+"Parental.TimeLimits" = "Time limits";
+"Parental.Limit" = "Daily limit";
+"Parental.LimitDesc" = "How much time per day YouTube can be used. Only time with the app open on screen is counted. The counter resets at midnight.";
+"Parental.Limit.Off" = "No limit";
+"Parental.Limit.Today" = "Today";
+"Parental.Limit.UsedOf" = "%@ of %@";
+"Parental.Limit.Warning" = "5 minutes left";
+"Parental.Limit.Reached" = "Time's up for today";
+"Parental.Limit.ReachedDesc" = "The daily limit is %@.";
+"Parental.Limit.Extend" = "Add time";
+"Parental.Limit.NoLimitToday" = "No limits for the rest of the day";
+"Parental.Limit.NoLimitShort" = "no limits";
+"Parental.Limit.Restore" = "Restore limits";
+"Parental.Limit.RestoreDesc" = "Time added today and lifted limits will be cancelled.";
+"Parental.Limit.RestoreAction" = "Restore";
+"Parental.Hours" = "Allowed hours";
+"Parental.HoursDesc" = "YouTube is blocked outside these hours.";
+"Parental.HoursFrom" = "From";
+"Parental.HoursTo" = "To";
+"Parental.Hours.Blocked" = "Not allowed right now";
+"Parental.Hours.BlockedDesc" = "YouTube is available from %@ to %@.";
+"Parental.Hours.GrantUntil" = "allowed until %@";
+"Parental.Channels" = "Channels";
+"Parental.Channels.Mode" = "Channel filter";
+"Parental.Channels.ModeDesc" = "The blocklist prevents watching the selected channels, the allowlist allows watching only the selected ones. The restriction applies when a video or channel page is opened. To stop videos from playing in the feed, turn this off in YouTube: Settings → Playback → Playback in feeds.";
+"Parental.Channels.Off" = "Off";
+"Parental.Channels.Blocklist" = "Blocklist";
+"Parental.Channels.Allowlist" = "Allowlist";
+"Parental.Channels.Blocked" = "Blocked channels";
+"Parental.Channels.Allowed" = "Allowed channels";
+"Parental.Channels.Add" = "Add channel";
+"Parental.Channels.AddDesc" = "Paste a channel link or its @handle.";
+"Parental.Channels.Added" = "%@ added to the list";
+"Parental.Channels.NotFound" = "Channel not found";
+"Parental.Channels.Empty" = "The list is empty. Channels can also be added from the watch history.";
+"Parental.Channels.Block" = "Block channel";
+"Parental.Channels.Allow" = "Allow channel";
+"Parental.Channels.Unavailable" = "This channel is unavailable";
+
+/* Sleep Timer */
+"SleepTimer.Message" = "What would you like to do?";
+"SleepTimer.StopMessage" = "The sleep timer has ended. Hopefully you're already asleep. If not, you can add more time to the timer.\n\nSweet dreams";
+
+"SleepTimer.TurnOff" = "Turn off";
+"SleepTimer.SelectNewTime" = "Select new time";
+"SleepTimer.AddTime" = "Add time";
+"SleepTimer.Dismiss" = "Dismiss";
+
+"SleepTimer.EndOfVideo" = "End of video";
+"SleepTimer.EndAt" = "End at...";
+"SleepTimer.SelectTime" = "Select time";
+"SleepTimer.SelectChapter" = "Select chapter";
+"SleepTimer.ChapterPassed" = "Already played";
+"SleepTimer.Start" = "Start";
+
 /* Developer section */
 "Developer" = "Développeur";
 "FollowMe" = "Me suivre sur X";
@@ -504,7 +831,6 @@
 "Polish" = "Polish localization";
 
 "OpenSourceLibs" = "Bibliothèques Open Source";
-"SupporterWall" = "Supporters";
 
 "Preferences" = "Préférences de %@";
 "ManagePreferences" = "Gestion des préférences";
@@ -513,6 +839,10 @@
 "ExportPreferences" = "Exporter les préférences";
 "ResetSettings" = "Réinitialiser les paramètres YTLite";
 "ResetMessage" = "Cette option réinitialisera les paramètres YTLite par défaut et fermera YouTube.\n\nÊtes-vous sûr de vouloir continuer ?";
+
+"UpdatePreferences" = "Updates";
+"NotifyUpdates" = "Notify updates";
+"NotifyUpdatesDesc" = "Shows an alert if a new version of the tweak is available";
 
 "ManageCache" = "Gestion du cache";
 "ClearCacheAtStart" = "Effacer le cache au démarrage";
@@ -558,17 +888,30 @@
 "CopyTimestampedLink" = "Copier le lien avec horodatage";
 "CopyTranscript" = "Copy transcript";
 "PlayInExternalPlayer" = "Lire dans un lecteur externe";
+"DownloadPlaylist" = "Download playlist";
+"SelectedMedia" = "Selected media";
+"SelectAll" = "Select all";
+"DeselectAll" = "Deselect all";
+"AddPlaylistAsTab" = "Add as a tab";
+"Add" = "Add";
+"EditTab" = "Edit tab";
+"RemoveTab" = "Remove tab";
+"TabName" = "Tab name";
+"TabIcon" = "Tab icon";
+"Delete" = "Delete";
 "PlayInSystemPlayer" = "Lire dans le lecteur système";
 "PlayInInfuse" = "Lire dans Infuse";
 "PlayInVLC" = "Lire dans VLC";
 "PlayerNotFound" = "Lecteur non trouvé";
 "OpenAsRegularVideo" = "Ouvrir comme vidéo normale";
+"TranslatePost" = "Translate post";
 "CopyPostText" = "Copier le texte du post";
 "SaveCurrentImage" = "Enregistrer l'image actuelle";
 "ShowCurrentImage" = "Show current image";
 "CopyCurrentImage" = "Copier l'image actuelle";
 "SavePostAsImage" = "Enregistrer le post comme image";
 "CopyPostAsImage" = "Copier le post comme image";
+"TranslateComment" = "Translate comment";
 "CopyCommentText" = "Copier le texte du commentaire";
 "SaveCommentAsImage" = "Enregistrer le commentaire comme image";
 "CopyCommentAsImage" = "Copier le commentaire comme image";
@@ -587,6 +930,7 @@
 "Error" = "Erreur";
 "Error.Clipboard" = "Erreur. Vérifiez le presse-papiers pour plus d'infos";
 "Error.PathIssue" = "Erreur. Problème de génération du chemin final. Problème avec le titre du média ?";
+"Download.Failed" = "Failed to download. Error code: %@";
 "Error.TryLater" = "Le média est en direct ou en cours de traitement sur le serveur Google.\n\nVeuillez réessayer plus tard.";
 "Error.NoSpace" = "Espace insuffisant sur l'appareil.\n\nAu moins %@ d'espace libre supplémentaire est requis. Espace libre disponible : %@";
 "Error.Multidownloading" = "Téléchargement multiple non disponible pour le moment.";
@@ -602,6 +946,11 @@
 "OpenLink" = "Open link";
 "LinkDetected" = "A YouTube-related link was detected. Would you like to open it in YouTube?";
 
+"Translation" = "Translation";
+"Language" = "Language";
+"Translate" = "Translate";
+"Translating" = "Translating...";
+
 "SbWhitelist" = "Whitelist";
 "SbAddToWhitelist" = "Add to the whitelist";
 "Sb.Whitelisted" = "Added to the whitelist";
@@ -615,15 +964,17 @@
 "Sb.Alphabetical" = "Alphabetical (A-Z)";
 "Sb.AlphabeticalRev" = "Reverse (Z-A)";
 
-"Welcome.Download" = "Télécharger des médias";
-"Welcome.DownloadDesc" = "Téléchargez vos contenus préférés, qu'il s'agisse de vidéos, Shorts, audio ou photos de profil. Copiez les posts et commentaires intéressants ou enregistrez-les en tant qu'images";
-"Welcome.Content" = "Ajuster l'interface";
-"Welcome.ContentDesc" = "Supprimez les contenus et éléments d'interface indésirables. Activez le vrai mode sombre OLED";
-"Welcome.Player" = "Configurer le comportement du lecteur";
-"Welcome.PlayerDesc" = "Personnalisez le comportement du lecteur, sélectionnez automatiquement la qualité et la vitesse de lecture. Contrôlez à l'aide de gestes";
-"Welcome.More" = "Et encore plus...";
-"Welcome.MoreDesc" = "YTPlus comprend plus de 50 options différentes, y compris des fonctionnalités comme la sauvegarde des préférences et le nettoyage du cache. Les paramètres sont disponibles dans la section YTPlus des paramètres YouTube";
-"SupportMe" = "Me soutenir";
+"Welcome.Subtitle" = "The YouTube you know, just cozier";
+"Welcome.Download" = "Downloads";
+"Welcome.DownloadDesc" = "Videos, Shorts, music and entire playlists — in the quality you want. Everything saved lives in its own tab.";
+"Welcome.Player" = "Dedicated Player";
+"Welcome.PlayerDesc" = "A full-featured player with gestures and flexible controls — for both online and offline viewing.";
+"Welcome.SponsorBlock" = "SponsorBlock";
+"Welcome.SponsorBlockDesc" = "Skip segments, submit your own and vote on existing ones.";
+"Welcome.Clean" = "Clean Interface";
+"Welcome.CleanDesc" = "Remove ads and unwanted elements from the feed, player and Shorts.";
+"Welcome.Settings" = "Flexible Settings";
+"Welcome.SettingsDesc" = "Tab bar, button order, OLED theme, Liquid Glass and more — all in the YouTube Plus section of Settings.";
 "Continue" = "Continuer";
 
 "Conflicts.Detected" = "Tweaks incompatibles détectés";
@@ -633,3 +984,87 @@
 "Conflicts.CloseYT" = "Fermer YouTube";
 
 "DonationReminder" = "Votre soutien aide à rendre YouTube Plus encore meilleur.\n\nVous pouvez contribuer ou choisir de désactiver ces notifications dans les paramètres de YouTube Plus. Merci💜";
+
+"Quality" = "Quality";
+"PreferredQuality" = "Preferred quality";
+"PlaylistQualityAVC" = "Best avc1 • Up to 1080p";
+"PlaylistQualityAV1" = "Best av1/vp9 • Up to 4K";
+"PlaylistQualityAudio" = "Audio only • Original";
+"PlaylistQualityMP3" = "Audio only • MP3";
+"PlaylistDownloadFooter" = "Media can be converted, and both media and their metadata edited, later from the Downloads tab.";
+"AudioTrack" = "Audio track";
+"Captions" = "Captions";
+"AfterDownload" = "Save in...";
+"AudioOnly" = "Audio only";
+"StableVolume" = "Stable volume";
+"RequiresReencoding" = "Requires re-encoding";
+"NoCaptions" = "Don't add captions";
+"Download" = "Download";
+"SaveCaptions" = "Save captions";
+"Format" = "Format";
+"Preset" = "Encoding preset";
+"PresetUltraFast" = "Ultra fast";
+"PresetVeryFast" = "Very fast";
+"PresetMedium" = "Medium";
+"FetchingData" = "Fetching video data...";
+"PresetSkip" = "Skip conversion";
+"PresetSkipDesc" = "Fastest • Can't save to Photos";
+"PresetUltraFastDesc" = "Fast • Bigger size";
+"PresetVeryFastDesc" = "Balanced";
+"PresetMediumDesc" = "Slow • Smaller size";
+"AlreadyDownloading" = "This video is already downloading";
+"RemoveSegments" = "Remove segments";
+"NoSegments" = "None";
+"RemovingSegments" = "Removing segments…";
+"AutoDubbed" = "Auto-dubbed";
+"SkipToHighlight" = "Skip to highlight";
+"EditMetadata" = "Edit metadata";
+"MetadataCover" = "Cover";
+"MetadataRemoveCover" = "Supprimer la pochette";
+"MetadataTitle" = "Title";
+"MetadataArtist" = "Artist";
+"MetadataAlbum" = "Album";
+"MetadataYear" = "Year";
+"ChangeCover" = "Change cover";
+"SbWhitelistChannel" = "Whitelist this channel";
+"CurrentImage" = "Image";
+"PostAsImage" = "Post as image";
+"CommentAsImage" = "Comment as image";
+"Translate.TooManyRequests" = "Google is rate limiting the translator. Please try again in a few minutes.";
+"Translate.Failed" = "The translator is unavailable right now. Please try again later.";
+"AvailableSegments" = "Available segments";
+"Sb.SubmitInvalid" = "Fill in the category and both boundaries first";
+"Sb.SubmitRejected" = "The auto moderator rejected this submission";
+"Sb.SubmitDuplicate" = "This segment has already been submitted";
+"Sb.SubmitTooOften" = "Too many submissions. Please try again later";
+"SubmitSegments" = "Submit segments";
+"Sb.ExistingSegments" = "Existing segments";
+"Sb.NewSegment" = "New segment";
+"Sb.Category" = "Category";
+"Sb.NotChosen" = "Not chosen";
+"Sb.SegmentStart" = "Segment start";
+"Sb.SegmentEnd" = "Segment end";
+"Sb.MarkHere" = "Tap to mark current time";
+"Sb.HighlightNoEnd" = "Not needed for a highlight";
+"Sb.AddSegment" = "Add segment";
+"Sb.Submit" = "Submit";
+"Sb.Submitting" = "Submitting…";
+"Sb.Submitted" = "Segments submitted";
+"Sb.ConfirmTitle" = "Submit these segments?";
+"Sb.Upvote" = "Upvote";
+"Sb.Downvote" = "Downvote";
+"Sb.UndoVote" = "Undo vote";
+"Sb.ChangeCategory" = "Change category";
+"Sb.VoteSent" = "Vote sent";
+"Sb.LeaveLandscape" = "Leave landscape mode to submit segments";
+"Sb.RemoveSegment" = "Remove segment";
+
+/* Update alert */
+"Update.Message" = "Une nouvelle version est disponible";
+"Update.Repo" = "Dépôt web";
+"Update.Skip" = "Ignorer cette version";
+"Update.Dismiss" = "Dismiss";
+
+/* Live playback */
+"Player.Live" = "En direct";
+"Auto" = "Auto";

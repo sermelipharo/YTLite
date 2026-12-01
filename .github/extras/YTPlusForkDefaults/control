@@ -1,0 +1,9 @@
+Package: me.fradski.ytplusforkdefaults
+Name: YTPlusForkDefaults
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Fork defaults for YouTube Plus (donation reminder off by default).
+Maintainer: sermelipharo
+Author: sermelipharo
+Section: Tweaks
+Depends: mobilesubstrate
