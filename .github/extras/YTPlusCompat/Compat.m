@@ -129,6 +129,56 @@ static void AddRenamedInstanceMethod(const char *clsName, NSString *oldName, NSS
     CLog(@"added -[%s %@] -> %@", clsName, oldName, newName);
 }
 
+// Calls a getter returning float or double and gives the value as double (-1 if missing).
+static double NumberGetter(id obj, SEL sel) {
+    Method m = obj ? class_getInstanceMethod(object_getClass(obj), sel) : NULL;
+    if (!m) return -1;
+    char t[4] = {0};
+    method_getReturnType(m, t, sizeof t);
+    if (t[0] == 'f') return ((float (*)(id, SEL))objc_msgSend)(obj, sel);
+    if (t[0] == 'd') return ((double (*)(id, SEL))objc_msgSend)(obj, sel);
+    return -1;
+}
+
+// -[YTSingleVideoController playbackRate] is gone in YouTube 21.x; the rate now lives in
+// activePlaybackRateModel.activeRate. YT Plus asks for it when the speed changes.
+static void AddSingleVideoPlaybackRate(void) {
+    Class cls = objc_getClass("YTSingleVideoController");
+    SEL sel = @selector(playbackRate);
+    if (!cls) { CLog(@"skip -[YTSingleVideoController playbackRate]: class missing"); return; }
+    if (class_getInstanceMethod(cls, sel)) { CLog(@"-[YTSingleVideoController playbackRate] exists"); return; }
+    SEL modelSel = NSSelectorFromString(@"activePlaybackRateModel");
+    SEL rateSel = NSSelectorFromString(@"activeRate");
+    IMP imp = imp_implementationWithBlock(^float(id self) {
+        id model = [self respondsToSelector:modelSel] ? ((id (*)(id, SEL))objc_msgSend)(self, modelSel) : nil;
+        double rate = NumberGetter(model, rateSel);
+        return rate > 0 ? (float)rate : 1.0f;
+    });
+    class_addMethod(cls, sel, imp, "f16@0:8");
+    CLog(@"added -[YTSingleVideoController playbackRate] -> activePlaybackRateModel.activeRate");
+
+    // The setter went the same way: YT Plus applies its default speed through it.
+    SEL setSel = @selector(setPlaybackRate:);
+    SEL setModelSel = NSSelectorFromString(@"setActivePlaybackRateModel:");
+    Class modelCls = objc_getClass("YTActivePlaybackRateModel");
+    SEL initSel = NSSelectorFromString(@"initWithRate:");
+    Method init = modelCls ? class_getInstanceMethod(modelCls, initSel) : NULL;
+    if (class_getInstanceMethod(cls, setSel)) { CLog(@"-[YTSingleVideoController setPlaybackRate:] exists"); return; }
+    if (!init || !class_getInstanceMethod(cls, setModelSel)) { CLog(@"skip -[YTSingleVideoController setPlaybackRate:]: no rate model API"); return; }
+    char argType[4] = {0};
+    method_getArgumentType(init, 2, argType, sizeof argType);
+    const char rateType = argType[0];
+    IMP setImp = imp_implementationWithBlock(^(id self, float rate) {
+        id model = [modelCls alloc];
+        if (rateType == 'd') model = ((id (*)(id, SEL, double))objc_msgSend)(model, initSel, rate);
+        else if (rateType == 'f') model = ((id (*)(id, SEL, float))objc_msgSend)(model, initSel, rate);
+        else return;
+        ((void (*)(id, SEL, id))objc_msgSend)(self, setModelSel, model);
+    });
+    class_addMethod(cls, setSel, setImp, "v20@0:8f16");
+    CLog(@"added -[YTSingleVideoController setPlaybackRate:] -> setActivePlaybackRateModel: (initWithRate: takes '%s')", argType);
+}
+
 // YouTube 21.x draws the progress bar with YTPlayerBarProgressDecorationView (the old
 // YTPlayerBarRectangleDecorationView is still compiled in but unused), so YT Plus's
 // SponsorBlock segments never get drawn. Call its decorator from the new view too.
@@ -162,6 +212,7 @@ __attribute__((constructor)) static void YTPlusCompatInit(void) {
                              @"YTIShareEntityEndpoint_shareEntityEndpoint", "YTICommand", 90650344);
         // Renamed to contentPlayerResponse in YouTube 21.x; YT Plus calls it on video open.
         AddRenamedInstanceMethod("YTPlayerViewController", @"playerResponse", @"contentPlayerResponse");
+        AddSingleVideoPlaybackRate();
         DrawSegmentsOnNewPlayerBar();
     }
 }
