@@ -45,6 +45,36 @@ on:
         required: true
         default: false
 
+      enable_youspeed:
+        description: "Integrate YouSpeed (speed button in player)"
+        type: boolean
+        required: true
+        default: false
+
+      enable_ygc:
+        description: "Integrate YouGetCaption (view/copy captions)"
+        type: boolean
+        required: true
+        default: false
+
+      enable_yfpi:
+        description: "Integrate YouFixPlaybackIssues (sideload playback fix, TV client)"
+        type: boolean
+        required: true
+        default: false
+
+      enable_ytweaks:
+        description: "Integrate YTweaks"
+        type: boolean
+        required: true
+        default: false
+
+      enable_ytlcm:
+        description: "Integrate YTLowContrastMode"
+        type: boolean
+        required: true
+        default: false
+
       disable_donation_reminder:
         description: "Turn off YouTube Plus donation reminder by default"
         type: boolean
@@ -108,7 +138,7 @@ jobs:
       - name: Hide sensitive inputs
         uses: levibostian/action-hide-sensitive-inputs@39cfbde19b3251728d2357dd0648172d1202c1ee # v1
         with:
-          exclude_inputs: bundle_id,display_name,enable_demc,enable_yts,disable_donation_reminder,enable_ryd,enable_ytabc,enable_youpip,enable_yq,enable_ytuhd,enable_localization,info_note,tweak_version
+          exclude_inputs: bundle_id,display_name,enable_demc,enable_yts,enable_youspeed,enable_ygc,enable_yfpi,enable_ytweaks,enable_ytlcm,disable_donation_reminder,enable_ryd,enable_ytabc,enable_youpip,enable_yq,enable_ytuhd,enable_localization,info_note,tweak_version
 
       - uses: actions/checkout@v6
         with:
@@ -124,23 +154,15 @@ jobs:
           enable_ytabc: ${{ inputs.enable_ytabc }}
           enable_demc: ${{ inputs.enable_demc }}
           enable_yts: ${{ inputs.enable_yts }}
+          enable_youspeed: ${{ inputs.enable_youspeed }}
+          enable_ygc: ${{ inputs.enable_ygc }}
+          enable_yfpi: ${{ inputs.enable_yfpi }}
+          enable_ytweaks: ${{ inputs.enable_ytweaks }}
+          enable_ytlcm: ${{ inputs.enable_ytlcm }}
           disable_donation_reminder: ${{ inputs.disable_donation_reminder }}
           enable_localization: ${{ inputs.enable_localization }}
           tweak_version: ${{ inputs.tweak_version }}
           tweak_url: ${{ inputs.tweak_url }}
-
-      - name: Set release names
-        id: names
-        run: |
-          if [ -n "${{ inputs.tweak_url }}" ]; then
-            echo "file=YouTubePlus_Beta.ipa" >> $GITHUB_OUTPUT
-            echo "tag=ytp-beta-${{ github.run_number }}" >> $GITHUB_OUTPUT
-            echo "title=YouTubePlus Beta (${{ github.run_number }})" >> $GITHUB_OUTPUT
-          else
-            echo "file=YouTubePlus_${{ inputs.tweak_version }}.ipa" >> $GITHUB_OUTPUT
-            echo "tag=ytp-${{ github.run_number }}" >> $GITHUB_OUTPUT
-            echo "title=YouTubePlus v${{ inputs.tweak_version }} (${{ github.run_number }})" >> $GITHUB_OUTPUT
-          fi
 
       - name: Download and validate IPA
         run: |
@@ -162,12 +184,23 @@ jobs:
               info = plistlib.load(f)
           info.pop('UIDesignRequiresCompatibility', None)
           info['NSFaceIDUsageDescription'] = 'Face ID is required to authenticate.'
+          print(info.get('CFBundleShortVersionString', 'unknown'), file=open('yt_version.txt', 'w'))
           with open(path, 'wb') as f:
               plistlib.dump(info, f, fmt=plistlib.FMT_BINARY)
           EOF
           rm youtube.ipa
           (cd ipa_tmp && zip -qry ../youtube.ipa .)
           rm -rf ipa_tmp
+
+      - name: Set release names
+        id: names
+        run: |
+          yt=$(cat yt_version.txt); rm yt_version.txt
+          ytp=$(dpkg-deb -f ytplus.deb Version)
+          [ -n "${{ inputs.tweak_url }}" ] && kind="Beta " || kind=""
+          echo "file=YouTubePlus_${yt}_${ytp}.ipa" >> "$GITHUB_OUTPUT"
+          echo "tag=ytp-${ytp}-yt${yt}-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "title=YouTubePlus ${kind}${ytp} · YouTube ${yt} (${{ github.run_number }})" >> "$GITHUB_OUTPUT"
 
       - name: Install cyan
         run: pipx install --force https://github.com/asdfzxcvbn/pyzule-rw/archive/740d3716dcd98c20c000f12cdb88f1f0b2a533a4.zip

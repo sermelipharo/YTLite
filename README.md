@@ -154,3 +154,33 @@ Review by [@qbap](https://github.com/qbap) on ONE Jailbreak: https://onejailbrea
   <p>YouTimeStamp is a tweak by <a href="https://github.com/aricloverEXTRA">aricloverEXTRA</a> that adds a button to copy a link to the video at the current timestamp.</p>
   <p>Source code and additional information are available <a href="https://github.com/aricloverEXTRA/YouTimeStamp">in aricloverEXTRA's GitHub repository</a>.</p>
 </details>
+
+<details>
+  <summary>YouSpeed</summary>
+  <p>YouSpeed by <a href="https://github.com/PoomSmart">PoomSmart</a> adds a playback speed button to the video player overlay.</p>
+  <p>Source code and additional information are available <a href="https://github.com/PoomSmart/YouSpeed">in PoomSmart's GitHub repository</a>.</p>
+</details>
+
+<details>
+  <summary>YouGetCaption</summary>
+  <p>YouGetCaption by <a href="https://github.com/PoomSmart">PoomSmart</a> lets you view and copy the captions of a video.</p>
+  <p>Source code and additional information are available <a href="https://github.com/PoomSmart/YouGetCaption">in PoomSmart's GitHub repository</a>.</p>
+</details>
+
+<details>
+  <summary>YouFixPlaybackIssues</summary>
+  <p>YouFixPlaybackIssues by <a href="https://github.com/mrdrvt99">mrdrvt99</a> works around "Something went wrong" playback errors and throttling on sideloaded installs by sending player requests as a TV client. It has no license, so the build is pinned to a reviewed commit.</p>
+  <p>Source code and additional information are available <a href="https://github.com/mrdrvt99/YouFixPlaybackIssues">in mrdrvt99's GitHub repository</a>.</p>
+</details>
+
+<details>
+  <summary>YTweaks</summary>
+  <p>YTweaks by <a href="https://github.com/fosterbarnes">fosterbarnes</a> adds options such as forced fullscreen direction, hiding AI summaries and a bezel tap guard. Some options only work on older YouTube versions.</p>
+  <p>Source code and additional information are available <a href="https://github.com/fosterbarnes/YTweaks">in fosterbarnes's GitHub repository</a>.</p>
+</details>
+
+<details>
+  <summary>YTLowContrastMode</summary>
+  <p>YTLowContrastMode by <a href="https://github.com/Mark02-2012">Mark02-2012</a> dims the interface for a softer, low-contrast look.</p>
+  <p>Source code and additional information are available <a href="https://github.com/Mark02-2012/YTLowContrastMode">in Mark02-2012's GitHub repository</a>.</p>
+</details>

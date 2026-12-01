@@ -1,0 +1,72 @@
+name: Clean up old drafts and runs
+
+on:
+  workflow_dispatch:
+    inputs:
+      older_than_days:
+        description: "Delete items older than this many days"
+        type: number
+        required: true
+        default: 14
+
+      delete_drafts:
+        description: "Delete draft releases (built IPAs, .cyan and TrollFools files)"
+        type: boolean
+        required: true
+        default: true
+
+      delete_runs:
+        description: "Delete finished workflow runs"
+        type: boolean
+        required: true
+        default: true
+
+      dry_run:
+        description: "Only list what would be deleted"
+        type: boolean
+        required: true
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Clean up
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DAYS: ${{ inputs.older_than_days }}
+      DRY: ${{ inputs.dry_run }}
+
+    steps:
+      - name: Delete old draft releases
+        if: ${{ inputs.delete_drafts }}
+        run: |
+          cutoff=$(date -u -d "-${DAYS} days" +%Y-%m-%dT%H:%M:%SZ)
+          gh release list --limit 1000 --json tagName,isDraft,createdAt \
+            --jq ".[] | select(.isDraft and .createdAt < \"$cutoff\") | .tagName" > drafts.txt
+          echo "Drafts older than $DAYS days: $(wc -l < drafts.txt)" | tee -a "$GITHUB_STEP_SUMMARY"
+          while read -r tag; do
+            [ -n "$tag" ] || continue
+            echo "- $tag" >> "$GITHUB_STEP_SUMMARY"
+            [ "$DRY" = "true" ] || gh release delete "$tag" --yes --cleanup-tag
+          done < drafts.txt
+
+      - name: Delete old workflow runs
+        if: ${{ inputs.delete_runs }}
+        run: |
+          cutoff=$(date -u -d "-${DAYS} days" +%Y-%m-%dT%H:%M:%SZ)
+          gh api --paginate "repos/$GH_REPO/actions/runs?per_page=100&status=completed" \
+            --jq ".workflow_runs[] | select(.created_at < \"$cutoff\" and .id != ${{ github.run_id }}) | .id" > runs.txt
+          echo "Finished runs older than $DAYS days: $(wc -l < runs.txt)" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$DRY" = "true" ] && exit 0
+          while read -r id; do
+            [ -n "$id" ] && gh api -X DELETE "repos/$GH_REPO/actions/runs/$id" --silent
+          done < runs.txt

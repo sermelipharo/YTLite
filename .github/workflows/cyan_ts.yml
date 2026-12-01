@@ -57,6 +57,36 @@ on:
         required: true
         default: false
 
+      enable_youspeed:
+        description: "Integrate YouSpeed (speed button in player)"
+        type: boolean
+        required: true
+        default: false
+
+      enable_ygc:
+        description: "Integrate YouGetCaption (view/copy captions)"
+        type: boolean
+        required: true
+        default: false
+
+      enable_yfpi:
+        description: "Integrate YouFixPlaybackIssues (sideload playback fix, TV client)"
+        type: boolean
+        required: true
+        default: false
+
+      enable_ytweaks:
+        description: "Integrate YTweaks"
+        type: boolean
+        required: true
+        default: false
+
+      enable_ytlcm:
+        description: "Integrate YTLowContrastMode"
+        type: boolean
+        required: true
+        default: false
+
       disable_donation_reminder:
         description: "Turn off YouTube Plus donation reminder by default"
         type: boolean
@@ -108,6 +138,11 @@ jobs:
           enable_ytabc: ${{ inputs.enable_ytabc }}
           enable_demc: ${{ inputs.enable_demc }}
           enable_yts: ${{ inputs.enable_yts }}
+          enable_youspeed: ${{ inputs.enable_youspeed }}
+          enable_ygc: ${{ inputs.enable_ygc }}
+          enable_yfpi: ${{ inputs.enable_yfpi }}
+          enable_ytweaks: ${{ inputs.enable_ytweaks }}
+          enable_ytlcm: ${{ inputs.enable_ytlcm }}
           disable_donation_reminder: ${{ inputs.disable_donation_reminder }}
           tweak_version: ${{ inputs.tweak_version }}
 

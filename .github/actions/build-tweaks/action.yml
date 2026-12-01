@@ -30,6 +30,26 @@ inputs:
     required: false
     default: "false"
 
+  enable_youspeed:
+    required: false
+    default: "false"
+
+  enable_ygc:
+    required: false
+    default: "false"
+
+  enable_yfpi:
+    required: false
+    default: "false"
+
+  enable_ytweaks:
+    required: false
+    default: "false"
+
+  enable_ytlcm:
+    required: false
+    default: "false"
+
   disable_donation_reminder:
     required: false
     default: "true"
@@ -53,7 +73,21 @@ runs:
       id: flags
       shell: bash
       run: |
-        if [[ "${{ inputs.enable_youpip }}${{ inputs.enable_ytuhd }}${{ inputs.enable_yq }}${{ inputs.enable_ryd }}${{ inputs.enable_ytabc }}${{ inputs.enable_demc }}${{ inputs.enable_yts }}${{ inputs.disable_donation_reminder }}" == *true* ]]; then
+        list=""
+        [ "${{ inputs.enable_youpip }}" = "true" ] && list="$list youpip"
+        [ "${{ inputs.enable_ytuhd }}" = "true" ] && list="$list ytuhd"
+        [ "${{ inputs.enable_yq }}" = "true" ] && list="$list yq"
+        [ "${{ inputs.enable_ryd }}" = "true" ] && list="$list ryd"
+        [ "${{ inputs.enable_ytabc }}" = "true" ] && list="$list ytabc"
+        [ "${{ inputs.enable_demc }}" = "true" ] && list="$list demc"
+        [ "${{ inputs.enable_yts }}" = "true" ] && list="$list yts"
+        [ "${{ inputs.enable_youspeed }}" = "true" ] && list="$list youspeed"
+        [ "${{ inputs.enable_ygc }}" = "true" ] && list="$list ygc"
+        [ "${{ inputs.enable_yfpi }}" = "true" ] && list="$list yfpi"
+        [ "${{ inputs.enable_ytweaks }}" = "true" ] && list="$list ytweaks"
+        [ "${{ inputs.enable_ytlcm }}" = "true" ] && list="$list ytlcm"
+        echo "list=${list# }" >> $GITHUB_OUTPUT
+        if [ -n "$list" ] || [ "${{ inputs.disable_donation_reminder }}" = "true" ]; then
           echo "any=true" >> $GITHUB_OUTPUT
         else
           echo "any=false" >> $GITHUB_OUTPUT
@@ -152,8 +186,8 @@ runs:
           rm -rf "$THEOS/include/YTHeaders"
           cp -r "$THEOS/include/YouTubeHeader" "$THEOS/include/YTHeaders"
         fi
-        # YouTimeStamp expects YouTubeHeader next to its own directory
-        if [ "${{ inputs.enable_yts }}" = "true" ] && [ ! -e "$GITHUB_WORKSPACE/YouTubeHeader" ]; then
+        # Some tweaks (YouTimeStamp, YouFixPlaybackIssues) expect YouTubeHeader in the workspace root
+        if [ ! -e "$GITHUB_WORKSPACE/YouTubeHeader" ]; then
           ln -s "$THEOS/include/YouTubeHeader" "$GITHUB_WORKSPACE/YouTubeHeader"
         fi
 
@@ -167,113 +201,29 @@ runs:
           cd $THEOS/include && git clone --quiet --depth=1 https://github.com/PoomSmart/PSHeader.git
         fi
 
-    - name: Clone YouPiP
-      if: ${{ inputs.enable_youpip == 'true' }}
-      shell: bash
-      run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouPiP.git
+    - name: Restore tweak cache
+      if: ${{ steps.flags.outputs.list != '' }}
+      uses: actions/cache/restore@v5
+      with:
+        path: ${{ runner.temp }}/tweak-debs
+        key: tweak-debs-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: tweak-debs-
 
-    - name: Clone YTUHD
-      if: ${{ inputs.enable_ytuhd == 'true' }}
+    - name: Build tweaks
+      if: ${{ steps.flags.outputs.list != '' }}
+      id: tweaks
       shell: bash
-      run: git clone --quiet --depth=1 https://github.com/Tonwalter888/YTUHD.git
+      env:
+        DEB_CACHE: ${{ runner.temp }}/tweak-debs
+        THEOS_CACHE_KEY: theos_linux_9bc7340_test-210562a
+      run: bash "${{ github.action_path }}/../../scripts/build-tweaks.sh" ${{ steps.flags.outputs.list }}
 
-    - name: Clone Return-YouTube-Dislikes
-      if: ${{ inputs.enable_ryd == 'true' }}
-      shell: bash
-      run: git clone --quiet --depth=1 https://github.com/PoomSmart/Return-YouTube-Dislikes.git
-
-    - name: Clone YTABConfig
-      if: ${{ inputs.enable_ytabc == 'true' }}
-      shell: bash
-      run: git clone --quiet --depth=1 https://github.com/PoomSmart/YTABConfig.git
-
-    - name: Clone YouGroupSettings
-      if: ${{ inputs.enable_youpip == 'true' || inputs.enable_ytuhd == 'true' || inputs.enable_yq == 'true' || inputs.enable_ryd == 'true' || inputs.enable_demc == 'true' || inputs.enable_yts == 'true' }}
-      shell: bash
-      run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouGroupSettings.git
-
-    - name: Clone YouQuality
-      if: ${{ inputs.enable_yq == 'true' }}
-      shell: bash
-      run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouQuality.git
-
-    - name: Clone YouTimeStamp
-      if: ${{ inputs.enable_yts == 'true' }}
-      shell: bash
-      run: git clone --quiet --depth=1 https://github.com/aricloverEXTRA/YouTimeStamp.git
-
-    - name: Clone YTVideoOverlay
-      if: ${{ inputs.enable_yq == 'true' || inputs.enable_youpip == 'true' || inputs.enable_ytuhd == 'true' || inputs.enable_yts == 'true' }}
-      shell: bash
-      run: git clone --quiet --depth=1 https://github.com/PoomSmart/YTVideoOverlay.git
-
-    - name: Clone DontEatMyContent
-      if: ${{ inputs.enable_demc == 'true' }}
-      shell: bash
-      run: git clone --quiet --depth=1 https://github.com/therealFoxster/DontEatMyContent.git
-
-    - name: Build YouPiP
-      if: ${{ inputs.enable_youpip == 'true' }}
-      shell: bash
-      run: |
-        cd YouPiP && make clean package DEBUG=0 FINALPACKAGE=1
-        mv packages/*.deb ../youpip.deb
-
-    - name: Build YTUHD
-      if: ${{ inputs.enable_ytuhd == 'true' }}
-      shell: bash
-      run: |
-        cd YTUHD && make clean package DEBUG=0 FINALPACKAGE=1
-        mv packages/*.deb ../ytuhd.deb
-
-    - name: Build Return-YouTube-Dislikes
-      if: ${{ inputs.enable_ryd == 'true' }}
-      shell: bash
-      run: |
-        cd Return-YouTube-Dislikes && make clean package DEBUG=0 FINALPACKAGE=1
-        mv packages/*.deb ../ryd.deb
-
-    - name: Build YTABConfig
-      if: ${{ inputs.enable_ytabc == 'true' }}
-      shell: bash
-      run: |
-        cd YTABConfig && make clean package DEBUG=0 FINALPACKAGE=1
-        mv packages/*.deb ../ytabc.deb
-
-    - name: Build YouGroupSettings
-      if: ${{ inputs.enable_youpip == 'true' || inputs.enable_ytuhd == 'true' || inputs.enable_yq == 'true' || inputs.enable_ryd == 'true' || inputs.enable_demc == 'true' || inputs.enable_yts == 'true' }}
-      shell: bash
-      run: |
-        cd YouGroupSettings && make clean package DEBUG=0 FINALPACKAGE=1
-        mv packages/*.deb ../ygs.deb
-
-    - name: Build YouQuality
-      if: ${{ inputs.enable_yq == 'true' }}
-      shell: bash
-      run: |
-        cd YouQuality && make clean package DEBUG=0 FINALPACKAGE=1
-        mv packages/*.deb ../yq.deb
-
-    - name: Build YTVideoOverlay
-      if: ${{ inputs.enable_yq == 'true' || inputs.enable_youpip == 'true' || inputs.enable_ytuhd == 'true' || inputs.enable_yts == 'true' }}
-      shell: bash
-      run: |
-        cd YTVideoOverlay && make clean package DEBUG=0 FINALPACKAGE=1
-        mv packages/*.deb ../ytvo.deb
-
-    - name: Build DontEatMyContent
-      if: ${{ inputs.enable_demc == 'true' }}
-      shell: bash
-      run: |
-        cd DontEatMyContent && make clean package DEBUG=0 FINALPACKAGE=1 ADDITIONAL_CFLAGS=-fcommon
-        mv packages/*.deb ../demc.deb
-
-    - name: Build YouTimeStamp
-      if: ${{ inputs.enable_yts == 'true' }}
-      shell: bash
-      run: |
-        cd YouTimeStamp && make clean package DEBUG=0 FINALPACKAGE=1
-        mv packages/*.deb ../yts.deb
+    - name: Save tweak cache
+      if: ${{ steps.flags.outputs.list != '' && steps.tweaks.outputs.built != '0' }}
+      uses: actions/cache/save@v5
+      with:
+        path: ${{ runner.temp }}/tweak-debs
+        key: tweak-debs-${{ github.run_id }}-${{ github.run_attempt }}
 
     - name: Build fork defaults (donation reminder off)
       if: ${{ inputs.disable_donation_reminder == 'true' }}

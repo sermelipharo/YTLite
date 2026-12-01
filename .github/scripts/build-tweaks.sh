@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Builds the optional tweaks into $GITHUB_WORKSPACE/<out>.deb.
+#
+# Enabled tweaks come in as arguments (their short names from the table below).
+# Dependencies (YTVideoOverlay, YouGroupSettings) are added automatically.
+#
+# Every .deb is cached in $DEB_CACHE under a key made of the tweak's commit,
+# its make flags and a base hash (Theos cache key, YouTubeHeader, PSHeader and
+# the dependency tweaks' commits), so an unchanged tweak is not rebuilt.
+set -euo pipefail
+
+: "${THEOS:?}" "${GITHUB_WORKSPACE:?}" "${DEB_CACHE:?}" "${THEOS_CACHE_KEY:?}"
+WS="$GITHUB_WORKSPACE"
+mkdir -p "$DEB_CACHE"
+
+# name | repo | pinned commit (empty = HEAD) | subdir | extra make args | needs | out
+TABLE='
+ygs|PoomSmart/YouGroupSettings||.|||ygs
+ytvo|PoomSmart/YTVideoOverlay||.||ygs|ytvo
+youpip|PoomSmart/YouPiP||.||ytvo|youpip
+ytuhd|Tonwalter888/YTUHD||.||ytvo|ytuhd
+yq|PoomSmart/YouQuality||.||ytvo|yq
+ryd|PoomSmart/Return-YouTube-Dislikes||.||ygs|ryd
+ytabc|PoomSmart/YTABConfig||.|||ytabc
+demc|therealFoxster/DontEatMyContent||.|ADDITIONAL_CFLAGS=-fcommon|ygs|demc
+yts|aricloverEXTRA/YouTimeStamp||.||ytvo|yts
+youspeed|PoomSmart/YouSpeed||.||ytvo|youspeed
+ygc|PoomSmart/YouGetCaption||.||ytvo|ygc
+ytweaks|fosterbarnes/YTweaks||.|||ytweaks
+ytlcm|Mark02-2012/YTLowContrastMode||.|ARCHS=arm64||ytlcm
+yfpi|mrdrvt99/YouFixPlaybackIssues|1c36dfadea14c6ba6078ecf89ee87a7f7175876e|YouFixPlaybackIssues|||yfpi
+'
+# YouFixPlaybackIssues has no license; it is pinned to a commit that was read in full.
+
+field() { awk -F'|' -v n="$1" -v f="$2" '$1==n {print $f}' <<<"$TABLE"; }
+known() { [ -n "$(field "$1" 1)" ]; }
+
+# Resolve the set of tweaks to build, dependencies first.
+declare -A want=()
+order=()
+add() {
+  local n=$1 d
+  known "$n" || { echo "::error::Unknown tweak: $n"; exit 1; }
+  [ -n "${want[$n]:-}" ] && return
+  for d in $(field "$n" 6 | tr ',' ' '); do add "$d"; done
+  want[$n]=1
+  order+=("$n")
+}
+for n in "$@"; do add "$n"; done
+if [ ${#order[@]} -eq 0 ]; then
+  echo "No tweaks to build"
+  exit 0
+fi
+echo "Tweaks: ${order[*]}"
+
+# Clone sources (cheap, shallow) so dependents always find ../YTVideoOverlay etc.
+for n in "${order[@]}"; do
+  repo=$(field "$n" 2); pin=$(field "$n" 3); dir=${repo#*/}
+  rm -rf "${WS:?}/${dir:?}"
+  if [ -n "$pin" ]; then
+    git init -q "$WS/$dir"
+    git -C "$WS/$dir" fetch -q --depth=1 "https://github.com/$repo.git" "$pin"
+    git -C "$WS/$dir" checkout -q FETCH_HEAD
+  else
+    git clone -q --depth=1 "https://github.com/$repo.git" "$WS/$dir"
+  fi
+done
+
+rev() { git -C "$1" rev-parse HEAD 2>/dev/null || echo none; }
+base=$(printf '%s\n' "v1" "$THEOS_CACHE_KEY" \
+  "$(rev "$THEOS/include/YouTubeHeader")" "$(rev "$THEOS/include/PSHeader")" \
+  "$( [ -n "${want[ytvo]:-}" ] && rev "$WS/YTVideoOverlay" )" \
+  "$( [ -n "${want[ygs]:-}" ] && rev "$WS/YouGroupSettings" )" | sha256sum | cut -c1-16)
+
+built=0
+used=()
+for n in "${order[@]}"; do
+  repo=$(field "$n" 2); dir=${repo#*/}; sub=$(field "$n" 4); args=$(field "$n" 5); out=$(field "$n" 7)
+  key="$n-$(rev "$WS/$dir" | cut -c1-12)-$(printf '%s' "$args" | sha256sum | cut -c1-8)-$base.deb"
+  used+=("$key")
+  if [ -f "$DEB_CACHE/$key" ]; then
+    echo "::group::$n (cached)"; echo "$key"; echo "::endgroup::"
+  else
+    echo "::group::Build $n"
+    # shellcheck disable=SC2086
+    (cd "$WS/$dir/$sub" && make clean package DEBUG=0 FINALPACKAGE=1 $args)
+    mv "$WS/$dir/$sub"/packages/*.deb "$DEB_CACHE/$key"
+    built=$((built + 1))
+    echo "::endgroup::"
+  fi
+  cp "$DEB_CACHE/$key" "$WS/$out.deb"
+done
+
+# Keep only what this run used, so the cache does not grow forever.
+for f in "$DEB_CACHE"/*.deb; do
+  [ -e "$f" ] || continue
+  keep=0
+  for k in "${used[@]}"; do [ "$(basename "$f")" = "$k" ] && keep=1; done
+  [ $keep -eq 1 ] || rm -f "$f"
+done
+
+echo "Built $built, reused $(( ${#order[@]} - built ))"
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+  echo "built=$built" >> "$GITHUB_OUTPUT"
+fi
