@@ -26,11 +26,13 @@ demc|therealFoxster/DontEatMyContent||.|ADDITIONAL_CFLAGS=-fcommon|ygs|demc
 yts|aricloverEXTRA/YouTimeStamp||.||ytvo|yts
 youspeed|PoomSmart/YouSpeed||.||ytvo|youspeed
 ygc|PoomSmart/YouGetCaption||.||ytvo|ygc
-ytweaks|fosterbarnes/YTweaks||.|TARGET=iphone:clang:16.5:14.0 ADDITIONAL_CFLAGS=-Wno-deprecated-declarations||ytweaks
-ytlcm|Mark02-2012/YTLowContrastMode||.|ARCHS=arm64||ytlcm
+ytweaks|fosterbarnes/YTweaks||.|TARGET=iphone:clang:16.5:17.0 ADDITIONAL_CFLAGS=-Wno-deprecated-declarations||ytweaks
+ytlcm|Mark02-2012/YTLowContrastMode||.|ARCHS=arm64 TARGET=iphone:clang:16.5:17.0 ADDITIONAL_CFLAGS=-Wno-deprecated-declarations||ytlcm
 yfpi|mrdrvt99/YouFixPlaybackIssues|1c36dfadea14c6ba6078ecf89ee87a7f7175876e|YouFixPlaybackIssues|||yfpi
 '
 # YouFixPlaybackIssues has no license; it is pinned to a commit that was read in full.
+# YTweaks and YTLowContrastMode use @available, which needs compiler-rt that the
+# Linux toolchain lacks; an iOS 17 minimum lets the compiler fold those checks.
 
 field() { awk -F'|' -v n="$1" -v f="$2" '$1==n {print $f}' <<<"$TABLE"; }
 known() { [ -n "$(field "$1" 1)" ]; }
