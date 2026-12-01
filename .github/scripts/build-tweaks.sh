@@ -5,12 +5,13 @@
 # Dependencies (YTVideoOverlay, YouGroupSettings) are added automatically.
 #
 # Every .deb is cached in $DEB_CACHE under a key made of the tweak's commit,
-# its make flags and a base hash (Theos cache key, YouTubeHeader, PSHeader and
+# its make flags, the fork's patches for it (.github/patches/<name>) and a base hash (Theos cache key, YouTubeHeader, PSHeader and
 # the dependency tweaks' commits), so an unchanged tweak is not rebuilt.
 set -euo pipefail
 
 : "${THEOS:?}" "${GITHUB_WORKSPACE:?}" "${DEB_CACHE:?}" "${THEOS_CACHE_KEY:?}"
 WS="$GITHUB_WORKSPACE"
+PATCHES="$(cd "$(dirname "$0")/../patches" 2>/dev/null && pwd || echo /nonexistent)"
 mkdir -p "$DEB_CACHE"
 
 # name | repo (or local:<dir> under .github/extras) | pinned commit (empty = HEAD) | subdir | extra make args | needs | out
@@ -24,7 +25,7 @@ ryd|PoomSmart/Return-YouTube-Dislikes||.||ygs|ryd
 ytabc|PoomSmart/YTABConfig||.|||ytabc
 demc|therealFoxster/DontEatMyContent||.|ADDITIONAL_CFLAGS=-fcommon|ygs|demc
 yts|aricloverEXTRA/YouTimeStamp||.||ytvo|yts
-youspeed|PoomSmart/YouSpeed||.||ytvo|youspeed
+youspeed|PoomSmart/YouSpeed|cff3dab5ce50009f443db83bbedc84b1e364fbf0|.||ytvo|youspeed
 ygc|PoomSmart/YouGetCaption||.||ytvo|ygc
 ytweaks|fosterbarnes/YTweaks||.|TARGET=iphone:clang:16.5:17.0 ADDITIONAL_CFLAGS=-Wno-deprecated-declarations||ytweaks
 ytlcm|Mark02-2012/YTLowContrastMode||.|ARCHS=arm64 TARGET=iphone:clang:16.5:17.0 ADDITIONAL_CFLAGS=-Wno-deprecated-declarations||ytlcm
@@ -32,6 +33,7 @@ yrecap|local:YouRecap||.|||yrecap
 ytpcompat|local:YTPlusCompat||.|||ytpcompat
 yfpi|mrdrvt99/YouFixPlaybackIssues|1c36dfadea14c6ba6078ecf89ee87a7f7175876e|YouFixPlaybackIssues|||yfpi
 '
+# YouSpeed is pinned because .github/patches/youspeed applies on top of that commit.
 # YouFixPlaybackIssues has no license; it is pinned to a commit that was read in full.
 # YTweaks and YTLowContrastMode use @available, which needs compiler-rt that the
 # Linux toolchain lacks; an iOS 17 minimum lets the compiler fold those checks.
@@ -70,6 +72,12 @@ for n in "${order[@]}"; do
   else
     git clone -q --depth=1 "https://github.com/$repo.git" "$WS/$dir"
   fi
+  # Fork changes to upstream tweaks live in .github/patches/<name>/*.patch.
+  for p in "$PATCHES/$n"/*.patch; do
+    [ -e "$p" ] || continue
+    echo "Patching $n: $(basename "$p")"
+    git -C "$WS/$dir" apply --whitespace=nowarn "$p"
+  done
 done
 
 rev() {
@@ -86,7 +94,8 @@ built=0
 used=()
 for n in "${order[@]}"; do
   repo=$(field "$n" 2); dir=${repo#*/}; dir=${dir#local:}; sub=$(field "$n" 4); args=$(field "$n" 5); out=$(field "$n" 7)
-  key="$n-$(rev "$WS/$dir" | cut -c1-12)-$(printf '%s' "$args" | sha256sum | cut -c1-8)-$base.deb"
+  patches=$(cat "$PATCHES/$n"/*.patch 2>/dev/null | sha256sum | cut -c1-8)
+  key="$n-$(rev "$WS/$dir" | cut -c1-12)-$(printf '%s' "$args" | sha256sum | cut -c1-8)-$patches-$base.deb"
   used+=("$key")
   if [ -f "$DEB_CACHE/$key" ]; then
     echo "::group::$n (cached)"; echo "$key"; echo "::endgroup::"

@@ -1,0 +1,200 @@
+diff --git a/Makefile b/Makefile
+index a5eae4f..914da02 100644
+--- a/Makefile
++++ b/Makefile
+@@ -16,7 +16,7 @@ include $(THEOS)/makefiles/common.mk
+ 
+ TWEAK_NAME = YouSpeed
+ 
+-$(TWEAK_NAME)_FILES = Tweak.x
++$(TWEAK_NAME)_FILES = Tweak.x MusicSpeed.m
+ $(TWEAK_NAME)_CFLAGS = -fobjc-arc
+ 
+ include $(THEOS_MAKE_PATH)/tweak.mk
+diff --git a/MusicSpeed.m b/MusicSpeed.m
+new file mode 100644
+index 0000000..713c5dc
+--- /dev/null
++++ b/MusicSpeed.m
+@@ -0,0 +1,121 @@
++// Music videos at 1x (YouSpeed option YSM1X): plays music videos at 1x even when a
++// faster default speed is set (e.g. YouTube Plus's 1.25x). Logs to Documents/youspeed-music.log.
++//
++// A video counts as music when its player response says so: videoDetails.musicVideoType
++// is set, the microformat category is "Music", or the channel is an auto-generated
++// "<artist> - Topic" channel.
++#import <Foundation/Foundation.h>
++#import <objc/runtime.h>
++#import <objc/message.h>
++
++static NSFileHandle *gLog;
++
++static void MLog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
++static void MLog(NSString *fmt, ...) {
++    va_list ap; va_start(ap, fmt);
++    NSString *s = [[NSString alloc] initWithFormat:fmt arguments:ap];
++    va_end(ap);
++    if (!gLog) return;
++    @synchronized (gLog) {
++        [gLog writeData:[[NSString stringWithFormat:@"%@ %@\n", [NSDate date], s] dataUsingEncoding:NSUTF8StringEncoding]];
++    }
++}
++
++// Sends a getter only when the object answers it (protobuf accessors resolve lazily).
++static id Get(id obj, NSString *name) {
++    SEL sel = NSSelectorFromString(name);
++    if (!obj || ![obj respondsToSelector:sel]) return nil;
++    @try { return [obj valueForKey:name]; } @catch (__unused NSException *e) { return nil; }
++}
++
++// Returns why the video is music, or nil when it is not.
++static NSString *MusicReason(id playerVC) {
++    id data = Get(Get(playerVC, @"contentPlayerResponse"), @"playerData");
++    id details = Get(data, @"videoDetails");
++    NSNumber *type = Get(details, @"musicVideoType");
++    if (type.integerValue > 0) return [NSString stringWithFormat:@"musicVideoType=%@", type];
++    NSString *category = Get(Get(Get(data, @"microformat"), @"playerMicroformatRenderer"), @"category");
++    if ([category isKindOfClass:[NSString class]] && [category isEqualToString:@"Music"]) return @"category=Music";
++    NSString *author = Get(details, @"author");
++    if ([author isKindOfClass:[NSString class]] && [author hasSuffix:@" - Topic"]) return @"Topic channel";
++    return nil;
++}
++
++static void SetRate(id playerVC, float rate) {
++    SEL sel = NSSelectorFromString(@"setPlaybackRate:");
++    Method m = class_getInstanceMethod(object_getClass(playerVC), sel);
++    if (!m) return;
++    char t[8] = {0};
++    method_getArgumentType(m, 2, t, sizeof t);
++    if (t[0] == 'd') ((void (*)(id, SEL, double))objc_msgSend)(playerVC, sel, rate);
++    else if (t[0] == 'f') ((void (*)(id, SEL, float))objc_msgSend)(playerVC, sel, rate);
++}
++
++// Reads a float/double/NSNumber getter, or -1 when the object lacks it.
++static double Number(id obj, NSString *name) {
++    SEL sel = NSSelectorFromString(name);
++    Method m = obj ? class_getInstanceMethod(object_getClass(obj), sel) : NULL;
++    if (!m) return -1;
++    char t[8] = {0};
++    method_getReturnType(m, t, sizeof t);
++    if (t[0] == 'd') return ((double (*)(id, SEL))objc_msgSend)(obj, sel);
++    if (t[0] == 'f') return ((float (*)(id, SEL))objc_msgSend)(obj, sel);
++    if (t[0] == '@') { id n = ((id (*)(id, SEL))objc_msgSend)(obj, sel); return [n respondsToSelector:@selector(doubleValue)] ? [n doubleValue] : -1; }
++    return -1;
++}
++
++// YouTube 21.x keeps the speed in -[YTPlayerViewController activePlaybackRateModel].
++static float CurrentRate(id playerVC) {
++    double r = Number(Get(playerVC, @"activePlaybackRateModel"), @"activeRate");
++    if (r <= 0) r = Number(playerVC, @"currentPlaybackRate");
++    return (float)r;
++}
++
++// Called on activation and again shortly after: the player response and YT Plus's
++// default speed can both arrive a moment after the video is activated. Only these
++// early checks touch the speed, so a speed the user picks later stays.
++static void CheckVideo(id playerVC, NSString *expectedID, double delay) {
++    NSString *videoID = Get(playerVC, @"contentVideoID");
++    if (expectedID && ![videoID isEqual:expectedID]) return;
++    NSString *reason = MusicReason(playerVC);
++    float rate = CurrentRate(playerVC);
++    if (!reason) { if (delay == 0) MLog(@"%@: not music (rate %.2f)", videoID, rate); return; }
++    if (rate == 1.0f) return;
++    MLog(@"%@: music (%@), rate %.2f -> 1 after %.1fs", videoID, reason, rate, delay);
++    SetRate(playerVC, 1.0f);
++}
++
++static void ApplyForVideo(id playerVC) {
++    NSString *videoID = Get(playerVC, @"contentVideoID");
++    CheckVideo(playerVC, nil, 0);
++    __weak id weakVC = playerVC;
++    for (NSNumber *delay in @[@0.4, @1.0, @2.0]) {
++        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
++            id vc = weakVC;
++            if (vc) CheckVideo(vc, videoID, delay.doubleValue);
++        });
++    }
++}
++
++static void HookActivateVideo(void) {
++    Class cls = objc_getClass("YTPlayerViewController");
++    SEL sel = NSSelectorFromString(@"playbackController:didActivateVideo:withPlaybackData:");
++    Method m = cls ? class_getInstanceMethod(cls, sel) : NULL;
++    if (!m) { MLog(@"skip: no -[YTPlayerViewController %@]", NSStringFromSelector(sel)); return; }
++    typedef void (*Orig)(id, SEL, id, id, id);
++    Orig orig = (Orig)method_getImplementation(m);
++    method_setImplementation(m, imp_implementationWithBlock(^(id self, id controller, id video, id data) {
++        orig(self, sel, controller, video, data);
++        ApplyForVideo(self);
++    }));
++    MLog(@"hooked -[YTPlayerViewController %@]", NSStringFromSelector(sel));
++}
++
++void YouSpeedMusicInit(void) {
++    NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
++    NSString *path = [docs stringByAppendingPathComponent:@"youspeed-music.log"];
++    [[NSFileManager defaultManager] createFileAtPath:path contents:nil attributes:nil];
++    gLog = [NSFileHandle fileHandleForWritingAtPath:path];
++    // Hook after every tweak's constructor, so this runs after YT Plus sets its speed.
++    dispatch_async(dispatch_get_main_queue(), ^{ HookActivateVideo(); });
++}
+diff --git a/Tweak.x b/Tweak.x
+index a048bb6..d356d27 100644
+--- a/Tweak.x
++++ b/Tweak.x
+@@ -25,6 +25,7 @@
+ #define FixNativeSpeedKey @"YSFNS"
+ #define SpeedSliderKey @"YSSS"
+ #define FrequentlyUsedPlaybackRateKey @"YSFUPR"
++#define MusicNormalSpeedKey @"YSM1X"
+ #define FrequentlyUsedPlaybackRateCountsKey @"YSFUPRCounts"
+ #define FrequentlyUsedPlaybackRateStackKey @"YSFUPRStack"
+ #define MIN_SPEED 0.25
+@@ -45,6 +46,8 @@
+ - (void)updateYouSpeedButton:(id)arg;
+ @end
+ 
++void YouSpeedMusicInit(void);
++
+ NSString *YouSpeedUpdateNotification = @"YouSpeedUpdateNotification";
+ NSString *currentSpeedLabel = @"1x";
+ float currentPlaybackRate = 1.0;
+@@ -669,7 +672,7 @@ YouSpeedSliderAlertView *alert;
+         AccessibilityLabelKey: @"Speed",
+         SelectorKey: @"didPressYouSpeed:",
+         AsTextKey: @YES,
+-        ExtraBooleanKeys: @[MoreSpeedKey, FixNativeSpeedKey, SpeedSliderKey, FrequentlyUsedPlaybackRateKey],
++        ExtraBooleanKeys: @[MoreSpeedKey, FixNativeSpeedKey, SpeedSliderKey, FrequentlyUsedPlaybackRateKey, MusicNormalSpeedKey],
+     });
+     %init(Video);
+     %init(Top);
+@@ -686,4 +689,7 @@ YouSpeedSliderAlertView *alert;
+     if (SpeedSlider()) {
+         %init(Slider);
+     }
++    if ([[NSUserDefaults standardUserDefaults] boolForKey:MusicNormalSpeedKey]) {
++        YouSpeedMusicInit();
++    }
+ }
+diff --git a/layout/Library/Application Support/YouSpeed.bundle/en.lproj/Localizable.strings b/layout/Library/Application Support/YouSpeed.bundle/en.lproj/Localizable.strings
+index c44e20d..95b2177 100644
+--- a/layout/Library/Application Support/YouSpeed.bundle/en.lproj/Localizable.strings	
++++ b/layout/Library/Application Support/YouSpeed.bundle/en.lproj/Localizable.strings	
+@@ -15,3 +15,6 @@
+ 
+ "YSFUPR_KEY" = "Frequently used playback rate";
+ "YSFUPR_KEY_DESC" = "Replaces the 0.25x - 2x presets under the slider with the playback rates you use most.";
++
++"YSM1X_KEY" = "Music videos at 1x";
++"YSM1X_KEY_DESC" = "Plays music videos at normal speed even when a faster default speed is set. App restart is required.";
+diff --git a/layout/Library/Application Support/YouSpeed.bundle/ru.lproj/Localizable.strings b/layout/Library/Application Support/YouSpeed.bundle/ru.lproj/Localizable.strings
+index b579fdb..898c1f4 100644
+--- a/layout/Library/Application Support/YouSpeed.bundle/ru.lproj/Localizable.strings	
++++ b/layout/Library/Application Support/YouSpeed.bundle/ru.lproj/Localizable.strings	
+@@ -15,3 +15,6 @@
+ 
+ "YSFUPR_KEY" = "Часто используемая скорость воспроизведения";
+ "YSFUPR_KEY_DESC" = "Заменяет пресеты 0.25x - 2x под ползунком скоростями воспроизведения, которые вы используете чаще всего.";
++
++"YSM1X_KEY" = "Музыка в 1x";
++"YSM1X_KEY_DESC" = "Воспроизводит музыкальные видео на обычной скорости, даже если по умолчанию выбрана более быстрая. Требуется перезапуск приложения.";
