@@ -13,16 +13,17 @@ index a5eae4f..914da02 100644
  include $(THEOS_MAKE_PATH)/tweak.mk
 diff --git a/MusicSpeed.m b/MusicSpeed.m
 new file mode 100644
-index 0000000..713c5dc
+index 0000000..2364291
 --- /dev/null
 +++ b/MusicSpeed.m
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,154 @@
 +// Music videos at 1x (YouSpeed option YSM1X): plays music videos at 1x even when a
 +// faster default speed is set (e.g. YouTube Plus's 1.25x). Logs to Documents/youspeed-music.log.
 +//
-+// A video counts as music when its player response says so: videoDetails.musicVideoType
-+// is set, the microformat category is "Music", or the channel is an auto-generated
-+// "<artist> - Topic" channel.
++// A video counts as music when its category is "Music", when videoDetails.musicVideoType
++// is set, or when the channel is an auto-generated "<artist> - Topic" channel. The iOS
++// player response carries no category, so it is fetched once per video from the public
++// web player endpoint (ephemeral session: no cookies or account, only the video ID).
 +#import <Foundation/Foundation.h>
 +#import <objc/runtime.h>
 +#import <objc/message.h>
@@ -47,14 +48,41 @@ index 0000000..713c5dc
 +    @try { return [obj valueForKey:name]; } @catch (__unused NSException *e) { return nil; }
 +}
 +
-+// Returns why the video is music, or nil when it is not.
++static NSMutableDictionary<NSString *, NSString *> *gCategories; // videoID -> category ("" = unknown)
++
++static void FetchCategory(NSString *videoID, void (^done)(void)) {
++    if (!videoID.length || gCategories[videoID]) return;
++    gCategories[videoID] = @"";
++    static NSURLSession *session;
++    static dispatch_once_t once;
++    dispatch_once(&once, ^{ session = [NSURLSession sessionWithConfiguration:NSURLSessionConfiguration.ephemeralSessionConfiguration]; });
++    NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"https://www.youtube.com/youtubei/v1/player?prettyPrint=false"]];
++    req.HTTPMethod = @"POST";
++    req.timeoutInterval = 10;
++    [req setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
++    req.HTTPBody = [NSJSONSerialization dataWithJSONObject:@{
++        @"context": @{@"client": @{@"clientName": @"WEB", @"clientVersion": @"2.20261201.01.00", @"hl": @"en"}},
++        @"videoId": videoID,
++    } options:0 error:nil];
++    [[session dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
++        NSDictionary *json = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
++        id category = [json isKindOfClass:[NSDictionary class]] ? json[@"microformat"][@"playerMicroformatRenderer"][@"category"] : nil;
++        dispatch_async(dispatch_get_main_queue(), ^{
++            if ([category isKindOfClass:[NSString class]]) gCategories[videoID] = category;
++            else { [gCategories removeObjectForKey:videoID]; MLog(@"%@: category lookup failed (%@)", videoID, error.localizedDescription ?: @"no category"); }
++            done();
++        });
++    }] resume];
++}
++
++// Returns why the video is music, or nil when it is not (or not known yet).
 +static NSString *MusicReason(id playerVC) {
++    NSString *videoID = Get(playerVC, @"contentVideoID");
++    if ([gCategories[videoID] isEqualToString:@"Music"]) return @"category=Music";
 +    id data = Get(Get(playerVC, @"contentPlayerResponse"), @"playerData");
 +    id details = Get(data, @"videoDetails");
 +    NSNumber *type = Get(details, @"musicVideoType");
 +    if (type.integerValue > 0) return [NSString stringWithFormat:@"musicVideoType=%@", type];
-+    NSString *category = Get(Get(Get(data, @"microformat"), @"playerMicroformatRenderer"), @"category");
-+    if ([category isKindOfClass:[NSString class]] && [category isEqualToString:@"Music"]) return @"category=Music";
 +    NSString *author = Get(details, @"author");
 +    if ([author isKindOfClass:[NSString class]] && [author hasSuffix:@" - Topic"]) return @"Topic channel";
 +    return nil;
@@ -98,17 +126,21 @@ index 0000000..713c5dc
 +    if (expectedID && ![videoID isEqual:expectedID]) return;
 +    NSString *reason = MusicReason(playerVC);
 +    float rate = CurrentRate(playerVC);
-+    if (!reason) { if (delay == 0) MLog(@"%@: not music (rate %.2f)", videoID, rate); return; }
++    if (!reason) { if (delay < 0) MLog(@"%@: not music (category %@)", videoID, gCategories[videoID]); return; }
 +    if (rate == 1.0f) return;
-+    MLog(@"%@: music (%@), rate %.2f -> 1 after %.1fs", videoID, reason, rate, delay);
++    MLog(@"%@: music (%@), rate %.2f -> 1 (%@)", videoID, reason, rate, delay < 0 ? @"on category" : [NSString stringWithFormat:@"after %.1fs", delay]);
 +    SetRate(playerVC, 1.0f);
 +}
 +
 +static void ApplyForVideo(id playerVC) {
 +    NSString *videoID = Get(playerVC, @"contentVideoID");
-+    CheckVideo(playerVC, nil, 0);
 +    __weak id weakVC = playerVC;
-+    for (NSNumber *delay in @[@0.4, @1.0, @2.0]) {
++    FetchCategory(videoID, ^{
++        id vc = weakVC;
++        if (vc) CheckVideo(vc, videoID, -1);
++    });
++    CheckVideo(playerVC, nil, 0);
++    for (NSNumber *delay in @[@0.4, @1.0, @2.0, @3.0]) {
 +        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
 +            id vc = weakVC;
 +            if (vc) CheckVideo(vc, videoID, delay.doubleValue);
@@ -131,6 +163,7 @@ index 0000000..713c5dc
 +}
 +
 +void YouSpeedMusicInit(void) {
++    gCategories = [NSMutableDictionary new];
 +    NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
 +    NSString *path = [docs stringByAppendingPathComponent:@"youspeed-music.log"];
 +    [[NSFileManager defaultManager] createFileAtPath:path contents:nil attributes:nil];
