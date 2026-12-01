@@ -54,7 +54,8 @@ A flexible enhancer for YouTube on iOS, featuring over hundred customizable opti
 > [!NOTE]
 > Starting from version 5.2, YTPlus requires a subscription.  
 > This fork builds only free versions: the default is [5.2b4](https://github.com/dayanch96/YTLite/releases/tag/v5.2b4), the last free one, and the workflows refuse 5.2 and later.  
-> The donation reminder is turned off by default (it can be turned back on in YouTube Plus settings).
+> The donation reminder is turned off by default (it can be turned back on in YouTube Plus settings).  
+> Builds always include `YTPlusCompat` (`.github/extras/YTPlusCompat`), which restores methods 5.2b4 calls but newer YouTube versions removed, so 5.2b4 starts on YouTube 21.x (tested on 21.47.6).
 
 ## FAQ
 - [🇺🇸 English FAQ](FAQs/FAQ_EN.md)

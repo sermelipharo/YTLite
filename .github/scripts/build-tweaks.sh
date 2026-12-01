@@ -29,6 +29,7 @@ ygc|PoomSmart/YouGetCaption||.||ytvo|ygc
 ytweaks|fosterbarnes/YTweaks||.|TARGET=iphone:clang:16.5:17.0 ADDITIONAL_CFLAGS=-Wno-deprecated-declarations||ytweaks
 ytlcm|Mark02-2012/YTLowContrastMode||.|ARCHS=arm64 TARGET=iphone:clang:16.5:17.0 ADDITIONAL_CFLAGS=-Wno-deprecated-declarations||ytlcm
 yrecap|local:YouRecap||.|||yrecap
+ytpcompat|local:YTPlusCompat||.|||ytpcompat
 yfpi|mrdrvt99/YouFixPlaybackIssues|1c36dfadea14c6ba6078ecf89ee87a7f7175876e|YouFixPlaybackIssues|||yfpi
 '
 # YouFixPlaybackIssues has no license; it is pinned to a commit that was read in full.

@@ -91,6 +91,8 @@ runs:
         [ "${{ inputs.enable_ytweaks }}" = "true" ] && list="$list ytweaks"
         [ "${{ inputs.enable_ytlcm }}" = "true" ] && list="$list ytlcm"
         [ "${{ inputs.enable_yrecap }}" = "true" ] && list="$list yrecap"
+        # Restores methods YouTube Plus 5.2b4 needs on newer YouTube; always included
+        list="$list ytpcompat"
         echo "list=${list# }" >> $GITHUB_OUTPUT
         if [ -n "$list" ] || [ "${{ inputs.disable_donation_reminder }}" = "true" ]; then
           echo "any=true" >> $GITHUB_OUTPUT

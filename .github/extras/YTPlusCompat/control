@@ -1,0 +1,9 @@
+Package: me.fradski.ytpluscompat
+Name: YTPlusCompat
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Restores methods YouTube Plus 5.2b4 needs on newer YouTube versions.
+Maintainer: sermelipharo
+Author: sermelipharo
+Section: Tweaks
+Depends: mobilesubstrate
