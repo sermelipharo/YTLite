@@ -26,7 +26,7 @@ demc|therealFoxster/DontEatMyContent||.|ADDITIONAL_CFLAGS=-fcommon|ygs|demc
 yts|aricloverEXTRA/YouTimeStamp||.||ytvo|yts
 youspeed|PoomSmart/YouSpeed||.||ytvo|youspeed
 ygc|PoomSmart/YouGetCaption||.||ytvo|ygc
-ytweaks|fosterbarnes/YTweaks||.|TARGET=iphone:clang:16.5:14.0||ytweaks
+ytweaks|fosterbarnes/YTweaks||.|TARGET=iphone:clang:16.5:14.0 ADDITIONAL_CFLAGS=-Wno-deprecated-declarations||ytweaks
 ytlcm|Mark02-2012/YTLowContrastMode||.|ARCHS=arm64||ytlcm
 yfpi|mrdrvt99/YouFixPlaybackIssues|1c36dfadea14c6ba6078ecf89ee87a7f7175876e|YouFixPlaybackIssues|||yfpi
 '
