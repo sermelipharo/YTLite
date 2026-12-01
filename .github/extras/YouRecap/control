@@ -1,0 +1,9 @@
+Package: me.fradski.yourecap
+Name: YouRecap
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Opens YouTube Recap from YouTube settings.
+Maintainer: sermelipharo
+Author: sermelipharo
+Section: Tweaks
+Depends: mobilesubstrate

@@ -50,6 +50,10 @@ inputs:
     required: false
     default: "false"
 
+  enable_yrecap:
+    required: false
+    default: "false"
+
   disable_donation_reminder:
     required: false
     default: "true"
@@ -86,6 +90,7 @@ runs:
         [ "${{ inputs.enable_yfpi }}" = "true" ] && list="$list yfpi"
         [ "${{ inputs.enable_ytweaks }}" = "true" ] && list="$list ytweaks"
         [ "${{ inputs.enable_ytlcm }}" = "true" ] && list="$list ytlcm"
+        [ "${{ inputs.enable_yrecap }}" = "true" ] && list="$list yrecap"
         echo "list=${list# }" >> $GITHUB_OUTPUT
         if [ -n "$list" ] || [ "${{ inputs.disable_donation_reminder }}" = "true" ]; then
           echo "any=true" >> $GITHUB_OUTPUT

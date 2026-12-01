@@ -180,6 +180,11 @@ Review by [@qbap](https://github.com/qbap) on ONE Jailbreak: https://onejailbrea
 </details>
 
 <details>
+  <summary>YouRecap</summary>
+  <p>YouRecap is part of this fork (<code>.github/extras/YouRecap</code>). It adds a <strong>Your Recap</strong> section to the YouTube settings that opens the in-app Recap page even when YouTube does not show the banner on the You tab. YouTube still decides what the page shows, so it only works for an account that has a Recap.</p>
+</details>
+
+<details>
   <summary>YTLowContrastMode</summary>
   <p>YTLowContrastMode by <a href="https://github.com/Mark02-2012">Mark02-2012</a> dims the interface for a softer, low-contrast look.</p>
   <p>Source code and additional information are available <a href="https://github.com/Mark02-2012/YTLowContrastMode">in Mark02-2012's GitHub repository</a>.</p>

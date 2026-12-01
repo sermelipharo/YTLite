@@ -13,7 +13,7 @@ set -euo pipefail
 WS="$GITHUB_WORKSPACE"
 mkdir -p "$DEB_CACHE"
 
-# name | repo | pinned commit (empty = HEAD) | subdir | extra make args | needs | out
+# name | repo (or local:<dir> under .github/extras) | pinned commit (empty = HEAD) | subdir | extra make args | needs | out
 TABLE='
 ygs|PoomSmart/YouGroupSettings||.|||ygs
 ytvo|PoomSmart/YTVideoOverlay||.||ygs|ytvo
@@ -28,6 +28,7 @@ youspeed|PoomSmart/YouSpeed||.||ytvo|youspeed
 ygc|PoomSmart/YouGetCaption||.||ytvo|ygc
 ytweaks|fosterbarnes/YTweaks||.|TARGET=iphone:clang:16.5:17.0 ADDITIONAL_CFLAGS=-Wno-deprecated-declarations||ytweaks
 ytlcm|Mark02-2012/YTLowContrastMode||.|ARCHS=arm64 TARGET=iphone:clang:16.5:17.0 ADDITIONAL_CFLAGS=-Wno-deprecated-declarations||ytlcm
+yrecap|local:YouRecap||.|||yrecap
 yfpi|mrdrvt99/YouFixPlaybackIssues|1c36dfadea14c6ba6078ecf89ee87a7f7175876e|YouFixPlaybackIssues|||yfpi
 '
 # YouFixPlaybackIssues has no license; it is pinned to a commit that was read in full.
@@ -57,9 +58,11 @@ echo "Tweaks: ${order[*]}"
 
 # Clone sources (cheap, shallow) so dependents always find ../YTVideoOverlay etc.
 for n in "${order[@]}"; do
-  repo=$(field "$n" 2); pin=$(field "$n" 3); dir=${repo#*/}
+  repo=$(field "$n" 2); pin=$(field "$n" 3); dir=${repo#*/}; dir=${dir#local:}
   rm -rf "${WS:?}/${dir:?}"
-  if [ -n "$pin" ]; then
+  if [[ "$repo" == local:* ]]; then
+    cp -R "$(dirname "$0")/../extras/$dir" "$WS/$dir"
+  elif [ -n "$pin" ]; then
     git init -q "$WS/$dir"
     git -C "$WS/$dir" fetch -q --depth=1 "https://github.com/$repo.git" "$pin"
     git -C "$WS/$dir" checkout -q FETCH_HEAD
@@ -68,7 +71,11 @@ for n in "${order[@]}"; do
   fi
 done
 
-rev() { git -C "$1" rev-parse HEAD 2>/dev/null || echo none; }
+rev() {
+  if [ -d "$1/.git" ]; then git -C "$1" rev-parse HEAD
+  elif [ -d "$1" ]; then (cd "$1" && find . -type f -not -path './.theos/*' -not -path './packages/*' | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1)
+  else echo none; fi
+}
 base=$(printf '%s\n' "v1" "$THEOS_CACHE_KEY" \
   "$(rev "$THEOS/include/YouTubeHeader")" "$(rev "$THEOS/include/PSHeader")" \
   "$( [ -n "${want[ytvo]:-}" ] && rev "$WS/YTVideoOverlay" )" \
@@ -77,7 +84,7 @@ base=$(printf '%s\n' "v1" "$THEOS_CACHE_KEY" \
 built=0
 used=()
 for n in "${order[@]}"; do
-  repo=$(field "$n" 2); dir=${repo#*/}; sub=$(field "$n" 4); args=$(field "$n" 5); out=$(field "$n" 7)
+  repo=$(field "$n" 2); dir=${repo#*/}; dir=${dir#local:}; sub=$(field "$n" 4); args=$(field "$n" 5); out=$(field "$n" 7)
   key="$n-$(rev "$WS/$dir" | cut -c1-12)-$(printf '%s' "$args" | sha256sum | cut -c1-8)-$base.deb"
   used+=("$key")
   if [ -f "$DEB_CACHE/$key" ]; then
