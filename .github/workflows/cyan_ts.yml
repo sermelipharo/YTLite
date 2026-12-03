@@ -93,6 +93,12 @@ on:
         required: true
         default: false
 
+      enable_ytkace:
+        description: "Build YTKACE from source (with the fork's patches: YTVideoOverlay buttons in its editor)"
+        type: boolean
+        required: true
+        default: false
+
       disable_donation_reminder:
         description: "Turn off YouTube Plus donation reminder by default"
         type: boolean
@@ -150,6 +156,7 @@ jobs:
           enable_ytweaks: ${{ inputs.enable_ytweaks }}
           enable_ytlcm: ${{ inputs.enable_ytlcm }}
           enable_yrecap: ${{ inputs.enable_yrecap }}
+          enable_ytkace: ${{ inputs.enable_ytkace }}
           disable_donation_reminder: ${{ inputs.disable_donation_reminder }}
           tweak_version: ${{ inputs.tweak_version }}
 

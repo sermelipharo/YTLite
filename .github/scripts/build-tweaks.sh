@@ -32,8 +32,9 @@ ytlcm|Mark02-2012/YTLowContrastMode||.|ARCHS=arm64 TARGET=iphone:clang:16.5:17.0
 yrecap|local:YouRecap||.|||yrecap
 ytpcompat|local:YTPlusCompat||.|||ytpcompat
 yfpi|mrdrvt99/YouFixPlaybackIssues|1c36dfadea14c6ba6078ecf89ee87a7f7175876e|YouFixPlaybackIssues|||yfpi
+ytkace|itzzace/ytkace|2e97fd5ed774b6a0f9ec1e32decc7b5fcb28bec4|.|THEOS_PACKAGE_SCHEME=rootless||ytkace
 '
-# YouSpeed is pinned because .github/patches/youspeed applies on top of that commit.
+# YouSpeed and YTKACE are pinned because .github/patches/<name> applies on top of that commit.
 # YouFixPlaybackIssues has no license; it is pinned to a commit that was read in full.
 # YTweaks and YTLowContrastMode use @available, which needs compiler-rt that the
 # Linux toolchain lacks; an iOS 17 minimum lets the compiler fold those checks.

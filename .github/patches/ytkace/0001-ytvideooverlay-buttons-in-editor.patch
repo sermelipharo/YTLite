@@ -1,0 +1,874 @@
+diff --git a/Makefile b/Makefile
+index 531e8f6..6a44898 100644
+--- a/Makefile
++++ b/Makefile
+@@ -16,6 +16,7 @@ YTKACE_FILES = \
+ 	Tweak/UI/Notice.mm \
+ 	Tweak/UI/OverlayButtonHost.mm \
+ 	Tweak/UI/OverlayButtonLayout.mm \
++	Tweak/UI/VideoOverlayBridge.mm \
+ 	Tweak/Features/Ads/AdsHooks.mm \
+ 	Tweak/Features/Ads/PromoHooks.mm \
+ 	Tweak/Features/SponsorBlock/SponsorClient.mm \
+diff --git a/Tweak/Entry.mm b/Tweak/Entry.mm
+index db9ef1b..fcfae74 100644
+--- a/Tweak/Entry.mm
++++ b/Tweak/Entry.mm
+@@ -3,6 +3,7 @@
+ #import "Features/Downloads/DownloadLog.h"
+ #import "Features/SponsorBlock/DeArrow.h"
+ #import "Runtime/Preferences.h"
++#import "UI/VideoOverlayBridge.h"
+ 
+ #import <UIKit/UIKit.h>
+ 
+@@ -39,6 +40,7 @@ static void YTKACEInstallModules(void) {
+     YTKACEInstallPiPHooks();
+     YTKACEInstallPlaybackFixHooks();
+     YTKACEInstallDownloadHooks();
++    YTKACEInstallVideoOverlayBridge();
+     YTKACESABRRestoreSeed();
+     YTKACERestorePlayerRequest();
+     YTKACEInstallPlaylistDownloaderHooks();
+diff --git a/Tweak/Settings/YTKACEButtonLayoutView.mm b/Tweak/Settings/YTKACEButtonLayoutView.mm
+index 0886f1a..339118c 100644
+--- a/Tweak/Settings/YTKACEButtonLayoutView.mm
++++ b/Tweak/Settings/YTKACEButtonLayoutView.mm
+@@ -3,11 +3,13 @@
+ #import "../Runtime/Preferences.h"
+ #import "../Runtime/Localization.h"
+ #import "../UI/OverlayButtonLayout.h"
++#import "../UI/VideoOverlayBridge.h"
+ #import "../UI/Assets.h"
+ #import "../YTKACE.h"
+ #import "../Features/Downloads/DownloadCoordinator.h"
+ 
+-// Every player button is a chip: YTKACE's own, which can go in any row, and
++// Every player button is a chip: YTKACE's own (and the buttons of tweaks
++// using YTVideoOverlay, which YTKACE makes for them), which can go in any row, and
+ // YouTube's, which keep to their own row (top right, the center controls, or
+ // the fullscreen bar) but can be reordered there. Dropping any chip below the
+ // player in the Hidden tray hides it.
+@@ -140,6 +142,9 @@ static UIImage *YTKACEAutoplayImage(void) {
+ 
+ // The images the real player buttons use.
+ static UIImage *YTKACEChipImage(NSString *identifier) {
++    // A YTVideoOverlay tweak's: the image it gave its button in the player
++    // this session; before that, its name.
++    if (YTKACEIsVideoOverlayButton(identifier)) return YTKACEVideoOverlayButtonImage(identifier);
+     if ([identifier isEqualToString:@"loop"]) return YTKACEAssetImage(@"repeat_24pt_3x_Normal", @"repeat");
+     if ([identifier isEqualToString:@"pip"]) return YTKACEAssetImage(@"picture_in_picture_24pt_3x_Normal", @"pip");
+     if ([identifier isEqualToString:@"downloads"]) return YTKACEDownloadGlyphImage();
+diff --git a/Tweak/UI/OverlayButtonHost.h b/Tweak/UI/OverlayButtonHost.h
+index b42bd41..c117ecc 100644
+--- a/Tweak/UI/OverlayButtonHost.h
++++ b/Tweak/UI/OverlayButtonHost.h
+@@ -17,6 +17,17 @@ FOUNDATION_EXPORT UIButton *YTKACEOverlayButton(
+     SEL action
+ );
+ 
++// Like YTKACEOverlayButton, but a new button comes from make (nil, or make
++// returning nil: a system button). A nil symbol leaves the image to the caller.
++FOUNDATION_EXPORT UIButton *YTKACEOverlayButtonMadeBy(
++    UIStackView *stack,
++    NSString *identifier,
++    NSString *_Nullable symbolName,
++    id target,
++    SEL action,
++    UIButton *_Nullable (^_Nullable make)(void)
++);
++
+ // A button's size changed (a new title): lay its row out again so the room
+ // made for it in YouTube's bars fits.
+ FOUNDATION_EXPORT void YTKACEOverlayButtonResized(UIButton *_Nullable button);
+diff --git a/Tweak/UI/OverlayButtonHost.mm b/Tweak/UI/OverlayButtonHost.mm
+index 0afcd2e..5a48326 100644
+--- a/Tweak/UI/OverlayButtonHost.mm
++++ b/Tweak/UI/OverlayButtonHost.mm
+@@ -1326,6 +1326,15 @@ UIButton *YTKACEOverlayButton(UIStackView *stack,
+                               NSString *symbolName,
+                               id target,
+                               SEL action) {
++    return YTKACEOverlayButtonMadeBy(stack, identifier, symbolName, target, action, nil);
++}
++
++UIButton *YTKACEOverlayButtonMadeBy(UIStackView *stack,
++                                    NSString *identifier,
++                                    NSString *symbolName,
++                                    id target,
++                                    SEL action,
++                                    UIButton *(^make)(void)) {
+     // the button may be in another zone's row after a layout change
+     UIView *owner = objc_getAssociatedObject(stack, YTKACEOverlayOwnerAssociation) ?: stack.superview;
+     NSDictionary<NSString *, UIStackView *> *stacks = owner != nil
+@@ -1347,11 +1356,12 @@ UIButton *YTKACEOverlayButton(UIStackView *stack,
+         }
+     }
+ 
+-    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
++    UIButton *button = make != nil ? make() : nil;
++    if (button == nil) button = [UIButton buttonWithType:UIButtonTypeSystem];
+     button.accessibilityIdentifier = identifier;
+     button.accessibilityLabel = identifier;
+     button.tintColor = UIColor.whiteColor;
+-    if (@available(iOS 13.0, *)) {
++    if (symbolName.length != 0) {
+         UIImageSymbolConfiguration *configuration =
+             [UIImageSymbolConfiguration configurationWithPointSize:21.0
+                                                             weight:UIImageSymbolWeightMedium];
+diff --git a/Tweak/UI/OverlayButtonLayout.mm b/Tweak/UI/OverlayButtonLayout.mm
+index 107fd7f..264bdf0 100644
+--- a/Tweak/UI/OverlayButtonLayout.mm
++++ b/Tweak/UI/OverlayButtonLayout.mm
+@@ -1,4 +1,5 @@
+ #import "OverlayButtonLayout.h"
++#import "VideoOverlayBridge.h"
+ #import "../Runtime/Preferences.h"
+ 
+ NSString *const YTKACEOverlayZoneTop = @"top";
+@@ -11,8 +12,9 @@ NSString *const YTKACEOverlayZoneMenu = @"menu";
+ static NSString *const YTKACEOverlayLayoutKey = @"YTKACE.Preference.Player.ButtonLayout";
+ static NSString *const YTKACEDownloadPlacementKey = @"YTKACE.Preference.Downloads.Placement";
+ 
++// Ours, then a button for each tweak YTVideoOverlay has (if it is loaded).
+ NSArray<NSDictionary *> *YTKACEOverlayButtonCatalog(void) {
+-    return @[
++    NSArray<NSDictionary *> *ours = @[
+         @{@"id": @"loop", @"title": @"Loop", @"symbol": @"repeat", @"key": YTKACELoopKey},
+         @{@"id": @"quality", @"title": @"Quality", @"symbol": @"slider.horizontal.3", @"text": @"720p",
+           @"key": @"YTKACE.Preference.Player.QualityButton"},
+@@ -25,6 +27,8 @@ NSArray<NSDictionary *> *YTKACEOverlayButtonCatalog(void) {
+           @"key": @"YTKACE.Preference.Playback.Transcript"},
+         @{@"id": @"downloads", @"title": @"Download", @"symbol": @"arrow.down.circle"}
+     ];
++    NSArray<NSDictionary *> *videoOverlay = YTKACEVideoOverlayCatalog();
++    return videoOverlay.count != 0 ? [ours arrayByAddingObjectsFromArray:videoOverlay] : ours;
+ }
+ 
+ NSArray<NSString *> *YTKACEOverlayZones(void) {
+@@ -33,16 +37,22 @@ NSArray<NSString *> *YTKACEOverlayZones(void) {
+ }
+ 
+ // Saved layout with every catalog button in exactly one zone; new or
+-// unknown buttons go in the row under YouTube's, like before.
++// unknown buttons go in the row under YouTube's, like before, or in the
++// zone their entry names (YTVideoOverlay's buttons: where it had them).
+ static NSDictionary<NSString *, NSArray<NSString *> *> *YTKACEOverlayLayout(void) {
+     static NSDictionary *cachedStored;
+     static NSDictionary *cachedLayout;
++    static NSArray *cachedIdentifiers;
+     id stored = YTKACEPreferenceObject(YTKACEOverlayLayoutKey);
+     if (![stored isKindOfClass:NSDictionary.class]) stored = @{};
+-    if (cachedLayout != nil && [cachedStored isEqualToDictionary:stored]) return cachedLayout;
+-
+-    NSMutableSet<NSString *> *known = [NSMutableSet set];
+-    for (NSDictionary *button in YTKACEOverlayButtonCatalog()) [known addObject:button[@"id"]];
++    NSArray<NSDictionary *> *catalog = YTKACEOverlayButtonCatalog();
++    NSMutableArray<NSString *> *identifiers = [NSMutableArray arrayWithCapacity:catalog.count];
++    for (NSDictionary *button in catalog) [identifiers addObject:button[@"id"]];
++    // YTVideoOverlay's tweaks can show up after the layout was first read.
++    if (cachedLayout != nil && [cachedStored isEqualToDictionary:stored] &&
++        [cachedIdentifiers isEqualToArray:identifiers]) return cachedLayout;
++
++    NSMutableSet<NSString *> *known = [NSMutableSet setWithArray:identifiers];
+     NSMutableSet<NSString *> *placed = [NSMutableSet set];
+     NSMutableDictionary *layout = [NSMutableDictionary dictionary];
+     for (NSString *zone in YTKACEOverlayZones()) {
+@@ -56,10 +66,14 @@ static NSDictionary<NSString *, NSArray<NSString *> *> *YTKACEOverlayLayout(void
+         }
+         layout[zone] = ids;
+     }
+-    for (NSDictionary *button in YTKACEOverlayButtonCatalog()) {
+-        if (![placed containsObject:button[@"id"]]) [layout[YTKACEOverlayZoneBelow] addObject:button[@"id"]];
++    for (NSDictionary *button in catalog) {
++        if ([placed containsObject:button[@"id"]]) continue;
++        NSString *zone = button[@"zone"];
++        if (![YTKACEOverlayZones() containsObject:zone ?: @""]) zone = YTKACEOverlayZoneBelow;
++        [layout[zone] addObject:button[@"id"]];
+     }
+     cachedStored = [stored copy];
++    cachedIdentifiers = [identifiers copy];
+     cachedLayout = [layout copy];
+     return cachedLayout;
+ }
+@@ -93,6 +107,8 @@ BOOL YTKACEOverlayButtonEnabled(NSString *identifier) {
+         const NSInteger placement = YTKACEDownloadPlacement();
+         return placement == 1 || placement == 3;
+     }
++    // Until set here, YTVideoOverlay's own switch for that tweak.
++    if (YTKACEIsVideoOverlayButton(identifier)) return YTKACEVideoOverlayButtonEnabled(identifier);
+     NSString *key = YTKACEOverlayButtonKey(identifier);
+     return key != nil && [NSUserDefaults.standardUserDefaults boolForKey:key];
+ }
+diff --git a/Tweak/UI/VideoOverlayBridge.h b/Tweak/UI/VideoOverlayBridge.h
+new file mode 100644
+index 0000000..89aa5a2
+--- /dev/null
++++ b/Tweak/UI/VideoOverlayBridge.h
+@@ -0,0 +1,28 @@
++#import <UIKit/UIKit.h>
++
++NS_ASSUME_NONNULL_BEGIN
++
++// Buttons other tweaks add to the player through PoomSmart's YTVideoOverlay.
++// When YTVideoOverlay is loaded, each of its tweaks becomes a button in our
++// catalog ("ytvo:<tweak key>"), placed and ordered with ours in the button
++// layout editor. YTKACE makes and places those buttons itself and keeps
++// YTVideoOverlay from showing its own copies. Without YTVideoOverlay nothing
++// here does anything.
++
++FOUNDATION_EXPORT NSString *const YTKACEVideoOverlayPrefix;
++
++FOUNDATION_EXPORT void YTKACEInstallVideoOverlayBridge(void);
++
++// Catalog entries for the YTVideoOverlay tweaks found so far (may be empty).
++FOUNDATION_EXPORT NSArray<NSDictionary *> *YTKACEVideoOverlayCatalog(void);
++
++FOUNDATION_EXPORT BOOL YTKACEIsVideoOverlayButton(NSString *_Nullable identifier);
++
++// Saved in YTKACE once the button was shown or hidden in the editor; until
++// then, YTVideoOverlay's own switch for that tweak.
++FOUNDATION_EXPORT BOOL YTKACEVideoOverlayButtonEnabled(NSString *identifier);
++
++// The image the tweak gave its button in the player this session, if any.
++FOUNDATION_EXPORT UIImage *_Nullable YTKACEVideoOverlayButtonImage(NSString *identifier);
++
++NS_ASSUME_NONNULL_END
+diff --git a/Tweak/UI/VideoOverlayBridge.mm b/Tweak/UI/VideoOverlayBridge.mm
+new file mode 100644
+index 0000000..a4ffc93
+--- /dev/null
++++ b/Tweak/UI/VideoOverlayBridge.mm
+@@ -0,0 +1,632 @@
++#import "VideoOverlayBridge.h"
++#import "OverlayButtonHost.h"
++#import "OverlayButtonLayout.h"
++#import "../Runtime/Hooking.h"
++
++#import <dlfcn.h>
++#import <mach-o/dyld.h>
++#import <objc/message.h>
++#import <objc/runtime.h>
++#import <string.h>
++
++// YTVideoOverlay keeps every tweak that registered with it in a global
++// dictionary, tweak key -> metadata, and makes one button per tweak in
++// YouTube's top row (YTMainAppControlsOverlayView) and one by the fullscreen
++// button (YTInlinePlayerBarContainerView). Each host keeps them in its
++// overlayButtons dictionary, where the tweaks look their button up to change
++// its title or image; a tap calls the tweak's selector on the host.
++//
++// Here each of those tweaks becomes one of our buttons instead: made in the
++// zone the editor saved, put into both hosts' overlayButtons under the
++// tweak's key so the tweak's updates land on it, and tapped through to the
++// tweak's selector on a host that has it. YTVideoOverlay's own button is
++// switched off in memory only (see YTKACEVOManagedMetadata).
++
++NSString *const YTKACEVideoOverlayPrefix = @"ytvo:";
++
++// YTVideoOverlay's metadata keys (its Init.h).
++static NSString *const YTKACEVOLabelKey = @"accessibilityLabel";
++static NSString *const YTKACEVOToggleKey = @"toggle";
++static NSString *const YTKACEVOAsTextKey = @"asText";
++static NSString *const YTKACEVOSelectorKey = @"selector";
++static NSString *const YTKACEVOUpdateImageKey = @"updateImageOnVisible";
++
++// Never written, so YTVideoOverlay reads its button as switched off.
++static NSString *const YTKACEVOManagedToggle = @"YTKACE.VideoOverlay.ManagedByYTKACE";
++static NSString *const YTKACEVOManagedMark = @"YTKACEManaged";
++
++static NSObject *YTKACEVOLock(void) {
++    static NSObject *lock;
++    static dispatch_once_t onceToken;
++    dispatch_once(&onceToken, ^{ lock = [NSObject new]; });
++    return lock;
++}
++
++// Each tweak's metadata as it registered it, before ours replaced it.
++static NSMutableDictionary<NSString *, NSDictionary *> *YTKACEVOOriginals;
++static NSArray<NSDictionary *> *YTKACEVOCatalogCache;
++static BOOL YTKACEVOCatalogDirty;
++static NSMutableDictionary<NSString *, UIImage *> *YTKACEVOImages;
++
++static const void *YTKACEVONameAssociation = &YTKACEVONameAssociation;
++static const void *YTKACEVOOverlayAssociation = &YTKACEVOOverlayAssociation;
++static const void *YTKACEVOBarAssociation = &YTKACEVOBarAssociation;
++static const void *YTKACEVOStyledAssociation = &YTKACEVOStyledAssociation;
++static const void *YTKACEVOImageTimeAssociation = &YTKACEVOImageTimeAssociation;
++static const void *YTKACEVOFallbackTitleAssociation = &YTKACEVOFallbackTitleAssociation;
++
++@interface YTKACEVideoOverlayWeakBox : NSObject
++@property(nonatomic, weak) id object;
++@end
++
++@implementation YTKACEVideoOverlayWeakBox
++@end
++
++static id YTKACEVOWeak(id owner, const void *key) {
++    return ((YTKACEVideoOverlayWeakBox *)objc_getAssociatedObject(owner, key)).object;
++}
++
++static void YTKACEVOSetWeak(id owner, const void *key, id object) {
++    if (YTKACEVOWeak(owner, key) == object) return;
++    YTKACEVideoOverlayWeakBox *box = [YTKACEVideoOverlayWeakBox new];
++    box.object = object;
++    objc_setAssociatedObject(owner, key, box, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
++}
++
++#pragma mark - YTVideoOverlay's globals
++
++// tweaksMetadata, topButtons and bottomButtons are plain (non-static)
++// globals in YTVideoOverlay's Tweak.x, so its dylib exports them. Looked up
++// in that dylib first; YTVideoOverlay can also be loaded later by a tweak's
++// initYTVideoOverlay(), so a miss is retried when more images are loaded.
++static void **YTKACEVOMetadataSymbol;
++static void **YTKACEVOTopSymbol;
++static void **YTKACEVOBottomSymbol;
++static uint32_t YTKACEVOScannedImages;
++
++static void YTKACEVOResolveSymbols(void) {
++    if (YTKACEVOMetadataSymbol != NULL) return;
++    const uint32_t count = _dyld_image_count();
++    if (count == YTKACEVOScannedImages) return;
++    YTKACEVOScannedImages = count;
++    void *handle = NULL;
++    for (uint32_t index = 0; index < count && handle == NULL; index++) {
++        const char *path = _dyld_get_image_name(index);
++        const char *suffix = "/YTVideoOverlay.dylib";
++        const size_t length = path != NULL ? strlen(path) : 0;
++        if (length < strlen(suffix) || strcmp(path + length - strlen(suffix), suffix) != 0) continue;
++        handle = dlopen(path, RTLD_LAZY | RTLD_NOLOAD);
++    }
++    void *metadata = handle != NULL ? dlsym(handle, "tweaksMetadata") : NULL;
++    // Built into another image (a merged dylib): any image exporting it.
++    if (metadata == NULL) metadata = dlsym(RTLD_DEFAULT, "tweaksMetadata");
++    if (metadata == NULL) return;
++    // topButtons/bottomButtons are common names: only from the same image.
++    if (handle == NULL) {
++        Dl_info info;
++        if (dladdr(metadata, &info) != 0 && info.dli_fname != NULL) {
++            handle = dlopen(info.dli_fname, RTLD_LAZY | RTLD_NOLOAD);
++        }
++    }
++    YTKACEVOMetadataSymbol = (void **)metadata;
++    if (handle != NULL) {
++        YTKACEVOTopSymbol = (void **)dlsym(handle, "topButtons");
++        YTKACEVOBottomSymbol = (void **)dlsym(handle, "bottomButtons");
++    }
++}
++
++static id YTKACEVOGlobal(void **symbol, Class expected) {
++    if (symbol == NULL || *symbol == NULL) return nil;
++    id value = (__bridge id)*symbol;
++    return [value isKindOfClass:expected] ? value : nil;
++}
++
++static NSMutableDictionary *YTKACEVOTweaks(void) {
++    return YTKACEVOGlobal(YTKACEVOMetadataSymbol, NSMutableDictionary.class);
++}
++
++// YTVideoOverlay lays out, shows and hides the buttons named in these lists
++// (its top row code does so without checking the switch); a tweak we manage
++// is taken out so it never touches the button we put in overlayButtons.
++// YTVideoOverlay adds the name back when it makes a new host's buttons; the
++// next layout pass takes it out again.
++static void YTKACEVOForgetButton(NSString *name) {
++    for (NSMutableArray *list in @[YTKACEVOGlobal(YTKACEVOTopSymbol, NSMutableArray.class) ?: @[],
++                                   YTKACEVOGlobal(YTKACEVOBottomSymbol, NSMutableArray.class) ?: @[]]) {
++        if ([list isKindOfClass:NSMutableArray.class] && [list containsObject:name]) [list removeObject:name];
++    }
++}
++
++#pragma mark - Discovery
++
++// YTVideoOverlay only shows a tweak's button while its switch is on, and the
++// switch it reads is metadata[toggle] when there is one. Pointing that at a
++// key nobody writes switches YTVideoOverlay's copy off for this run without
++// touching the user's YTVideoOverlay settings: without YTKACE, or once YTKACE
++// is removed, YTVideoOverlay shows its buttons exactly as before. The tweaks
++// themselves never read the metadata back (they read their own keys).
++static NSDictionary *YTKACEVOManagedMetadata(NSDictionary *metadata) {
++    NSMutableDictionary *managed = [metadata mutableCopy];
++    managed[YTKACEVOToggleKey] = YTKACEVOManagedToggle;
++    managed[YTKACEVOManagedMark] = @YES;
++    return [managed copy];
++}
++
++static BOOL YTKACEVOIsManaged(id metadata) {
++    return [metadata isKindOfClass:NSDictionary.class] && [((NSDictionary *)metadata)[YTKACEVOManagedMark] boolValue];
++}
++
++// Takes note of a tweak's metadata. Caller holds the lock.
++static void YTKACEVORemember(NSString *name, NSDictionary *metadata) {
++    if (YTKACEVOOriginals == nil) YTKACEVOOriginals = [NSMutableDictionary dictionary];
++    if (![YTKACEVOOriginals[name] isEqualToDictionary:metadata]) {
++        YTKACEVOOriginals[name] = [metadata copy];
++        YTKACEVOCatalogDirty = YES;
++    }
++}
++
++static NSString *YTKACEVOPreferenceKey(NSString *name) {
++    return [@"YTKACE.Preference.Player.VideoOverlay." stringByAppendingString:name];
++}
++
++static NSString *YTKACEVOLabel(NSString *name, NSDictionary *metadata) {
++    NSString *label = metadata[YTKACEVOLabelKey];
++    return [label isKindOfClass:NSString.class] && label.length != 0 ? label : name;
++}
++
++static void YTKACEVOConfigure(NSString *name, UIView *overlay, UIStackView *stack);
++
++// Reads YTVideoOverlay's list, switches its copies off, and rebuilds our
++// catalog when tweaks came or went. Returns YES when the catalog changed.
++static BOOL YTKACEVORefresh(void) {
++    NSArray<NSString *> *names = nil;
++    @synchronized (YTKACEVOLock()) {
++        YTKACEVOResolveSymbols();
++        // YTVideoOverlay reads its dictionary on the main thread only.
++        NSMutableDictionary *tweaks = NSThread.isMainThread ? YTKACEVOTweaks() : nil;
++        for (id name in tweaks.allKeys) {
++            id metadata = tweaks[name];
++            if (![name isKindOfClass:NSString.class] || ![metadata isKindOfClass:NSDictionary.class]) continue;
++            if (YTKACEVOIsManaged(metadata)) continue;
++            YTKACEVORemember(name, metadata);
++            tweaks[name] = YTKACEVOManagedMetadata(metadata);
++        }
++        if (!YTKACEVOCatalogDirty) return NO;
++        YTKACEVOCatalogDirty = NO;
++        names = [YTKACEVOOriginals.allKeys sortedArrayUsingSelector:@selector(caseInsensitiveCompare:)];
++        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
++        NSMutableArray<NSDictionary *> *catalog = [NSMutableArray array];
++        for (NSString *name in names) {
++            NSDictionary *metadata = YTKACEVOOriginals[name];
++            // Where YTVideoOverlay had it: 0 top row, 1 by the fullscreen button.
++            NSString *position = [NSString stringWithFormat:@"YTVideoOverlay-%@-Position", name];
++            NSMutableDictionary *entry = [@{
++                @"id": [YTKACEVideoOverlayPrefix stringByAppendingString:name],
++                // The tweak's key (YouSpeed, YouPiP...), as YTVideoOverlay's settings
++                // name it: its label ("Speed") can match one of ours.
++                @"title": name,
++                @"symbol": @"puzzlepiece.extension",
++                @"key": YTKACEVOPreferenceKey(name),
++                @"zone": [defaults integerForKey:position] == 1 ? YTKACEOverlayZoneBottom : YTKACEOverlayZoneTop,
++                @"videoOverlay": name
++            } mutableCopy];
++            if ([metadata[YTKACEVOAsTextKey] boolValue]) entry[@"text"] = name;
++            [catalog addObject:[entry copy]];
++        }
++        YTKACEVOCatalogCache = [catalog copy];
++    }
++    for (NSString *name in names) {
++        NSString *identifier = [YTKACEVideoOverlayPrefix stringByAppendingString:name];
++        YTKACERegisterOverlayConfigurator(identifier, ^(UIView *overlay, UIStackView *stack) {
++            YTKACEVOConfigure(name, overlay, stack);
++        });
++    }
++    return YES;
++}
++
++// Backup for when the dictionary can't be looked up: tweaks register through
++// +[YTSettingsSectionItemManager registerTweak:metadata:] (YTVideoOverlay's
++// Init.x), which stores what it is given. Only catches tweaks that register
++// after this hook is in, so both ways are used.
++static IMP OriginalRegisterTweak;
++
++static void YTKACEVORegisterTweak(id receiver, SEL selector, NSString *tweakId, NSDictionary *metadata) {
++    if ([tweakId isKindOfClass:NSString.class] && [metadata isKindOfClass:NSDictionary.class] &&
++        !YTKACEVOIsManaged(metadata)) {
++        @synchronized (YTKACEVOLock()) {
++            YTKACEVORemember(tweakId, metadata);
++        }
++        metadata = YTKACEVOManagedMetadata(metadata);
++    }
++    if (OriginalRegisterTweak != NULL) {
++        ((void (*)(id, SEL, id, id))OriginalRegisterTweak)(receiver, selector, tweakId, metadata);
++    }
++}
++
++NSArray<NSDictionary *> *YTKACEVideoOverlayCatalog(void) {
++    BOOL built;
++    @synchronized (YTKACEVOLock()) {
++        built = YTKACEVOCatalogCache != nil && !YTKACEVOCatalogDirty;
++    }
++    if (!built) YTKACEVORefresh();
++    @synchronized (YTKACEVOLock()) {
++        return YTKACEVOCatalogCache ?: @[];
++    }
++}
++
++BOOL YTKACEIsVideoOverlayButton(NSString *identifier) {
++    return [identifier hasPrefix:YTKACEVideoOverlayPrefix];
++}
++
++static NSString *YTKACEVONameOf(NSString *identifier) {
++    return YTKACEIsVideoOverlayButton(identifier) ? [identifier substringFromIndex:YTKACEVideoOverlayPrefix.length] : nil;
++}
++
++BOOL YTKACEVideoOverlayButtonEnabled(NSString *identifier) {
++    NSString *name = YTKACEVONameOf(identifier);
++    if (name.length == 0) return NO;
++    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
++    id stored = [defaults objectForKey:YTKACEVOPreferenceKey(name)];
++    if ([stored respondsToSelector:@selector(boolValue)]) return [stored boolValue];
++    NSDictionary *metadata;
++    @synchronized (YTKACEVOLock()) {
++        metadata = YTKACEVOOriginals[name];
++    }
++    // Not set in YTKACE yet: YTVideoOverlay's own switch for it.
++    NSString *toggle = metadata[YTKACEVOToggleKey];
++    if (![toggle isKindOfClass:NSString.class] || toggle.length == 0) {
++        toggle = [NSString stringWithFormat:@"YTVideoOverlay-%@-Enabled", name];
++    }
++    return [defaults boolForKey:toggle];
++}
++
++UIImage *YTKACEVideoOverlayButtonImage(NSString *identifier) {
++    NSString *name = YTKACEVONameOf(identifier);
++    if (name.length == 0) return nil;
++    @synchronized (YTKACEVOLock()) {
++        return YTKACEVOImages[name];
++    }
++}
++
++#pragma mark - Buttons in the player
++
++// The tweaks treat their button as YouTube's YTQTMButton. Ours is one too,
++// of a subclass that relays out our row when the tweak changes its title or
++// image (the speed text getting wider, say).
++static Class YTKACEVOBaseClassOf(id object) {
++    for (Class cls = object_getClass(object); cls != Nil; cls = class_getSuperclass(cls)) {
++        if (strncmp(class_getName(cls), "YTKACEVideoOverlayButton_", 25) == 0) return class_getSuperclass(cls);
++    }
++    return Nil;
++}
++
++static void YTKACEVOSetTitle(UIButton *receiver, SEL selector, NSString *title, UIControlState state) {
++    Class base = YTKACEVOBaseClassOf(receiver);
++    IMP original = base != Nil ? class_getMethodImplementation(base, selector) : NULL;
++    if (original != NULL) ((void (*)(id, SEL, id, UIControlState))original)(receiver, selector, title, state);
++    YTKACEOverlayButtonResized(receiver);
++}
++
++static void YTKACEVOSetImage(UIButton *receiver, SEL selector, UIImage *image, UIControlState state) {
++    Class base = YTKACEVOBaseClassOf(receiver);
++    IMP original = base != Nil ? class_getMethodImplementation(base, selector) : NULL;
++    if (original != NULL) ((void (*)(id, SEL, id, UIControlState))original)(receiver, selector, image, state);
++    YTKACEOverlayButtonResized(receiver);
++}
++
++static Class YTKACEVOButtonSubclass(Class base) {
++    if (base == Nil) return Nil;
++    NSString *name = [@"YTKACEVideoOverlayButton_" stringByAppendingString:NSStringFromClass(base)];
++    Class subclass = NSClassFromString(name);
++    if (subclass != Nil) return subclass;
++    subclass = objc_allocateClassPair(base, name.UTF8String, 0);
++    if (subclass == Nil) return Nil;
++    SEL setTitle = @selector(setTitle:forState:);
++    SEL setImage = @selector(setImage:forState:);
++    class_addMethod(subclass, setTitle, (IMP)YTKACEVOSetTitle,
++                    method_getTypeEncoding(class_getInstanceMethod(base, setTitle)));
++    class_addMethod(subclass, setImage, (IMP)YTKACEVOSetImage,
++                    method_getTypeEncoding(class_getInstanceMethod(base, setImage)));
++    objc_registerClassPair(subclass);
++    return subclass;
++}
++
++static UIButton *YTKACEVOMakeButton(BOOL asText) {
++    Class qtm = NSClassFromString(@"YTQTMButton");
++    SEL factory = NSSelectorFromString(asText ? @"textButton" : @"iconButton");
++    UIButton *button = nil;
++    if (qtm != Nil && [qtm respondsToSelector:factory]) button = ((id (*)(id, SEL))objc_msgSend)(qtm, factory);
++    if (![button isKindOfClass:UIButton.class]) button = [UIButton buttonWithType:UIButtonTypeCustom];
++    Class subclass = YTKACEVOButtonSubclass(object_getClass(button));
++    if (subclass != Nil) object_setClass(button, subclass);
++    button.exclusiveTouch = YES;
++    return button;
++}
++
++// Text like YTVideoOverlay's setDefaultTextStyle: white, YouTube Sans 10pt
++// semibold, centered, no insets. The row lets the button grow to its text.
++static void YTKACEVOStyleText(UIButton *button) {
++    if (objc_getAssociatedObject(button, YTKACEVOStyledAssociation) != nil) return;
++    objc_setAssociatedObject(button, YTKACEVOStyledAssociation, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
++    UIColor *white = UIColor.whiteColor;
++    Class colors = NSClassFromString(@"YTColor");
++    SEL white1 = NSSelectorFromString(@"white1");
++    if (colors != Nil && [colors respondsToSelector:white1]) {
++        id color = ((id (*)(id, SEL))objc_msgSend)(colors, white1);
++        if ([color isKindOfClass:UIColor.class]) white = color;
++    }
++    SEL customColor = NSSelectorFromString(@"setCustomTitleColor:");
++    if ([button respondsToSelector:customColor]) ((void (*)(id, SEL, id))objc_msgSend)(button, customColor, white);
++    [button setTitleColor:white forState:UIControlStateNormal];
++    UIFont *font = nil;
++    Class typeStyle = NSClassFromString(@"YTTypeStyle");
++    SEL defaultStyle = NSSelectorFromString(@"defaultTypeStyle");
++    id style = typeStyle != Nil && [typeStyle respondsToSelector:defaultStyle]
++        ? ((id (*)(id, SEL))objc_msgSend)(typeStyle, defaultStyle) : nil;
++    SEL ytSans = NSSelectorFromString(@"ytSansFontOfSize:weight:");
++    SEL plain = NSSelectorFromString(@"fontOfSize:weight:");
++    if ([style respondsToSelector:ytSans]) {
++        font = ((id (*)(id, SEL, CGFloat, CGFloat))objc_msgSend)(style, ytSans, 10.0, UIFontWeightSemibold);
++    } else if ([style respondsToSelector:plain]) {
++        font = ((id (*)(id, SEL, CGFloat, CGFloat))objc_msgSend)(style, plain, 9.5, UIFontWeightSemibold);
++    }
++    button.titleLabel.font = [font isKindOfClass:UIFont.class] ? font
++                                                               : [UIFont systemFontOfSize:10.0 weight:UIFontWeightSemibold];
++    button.titleLabel.textAlignment = NSTextAlignmentCenter;
++    button.titleLabel.lineBreakMode = NSLineBreakByClipping;
++#pragma clang diagnostic push
++#pragma clang diagnostic ignored "-Wdeprecated-declarations"
++    button.contentEdgeInsets = UIEdgeInsetsZero;
++#pragma clang diagnostic pop
++    SEL padding = NSSelectorFromString(@"setSizeWithPaddingAndInsets:");
++    if ([button respondsToSelector:padding]) ((void (*)(id, SEL, BOOL))objc_msgSend)(button, padding, NO);
++    for (NSLayoutConstraint *constraint in button.constraints) {
++        if (constraint.firstItem == button && constraint.firstAttribute == NSLayoutAttributeWidth &&
++            constraint.relation == NSLayoutRelationEqual) constraint.active = NO;
++    }
++    [button.widthAnchor constraintGreaterThanOrEqualToConstant:40.0].active = YES;
++    [button setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
++    [button setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
++}
++
++static UIView *YTKACEVOFindView(UIView *view, Class cls, int depth) {
++    if (view == nil || depth < 0) return nil;
++    for (UIView *subview in view.subviews) {
++        if ([subview isKindOfClass:cls]) return subview;
++    }
++    for (UIView *subview in view.subviews) {
++        UIView *found = YTKACEVOFindView(subview, cls, depth - 1);
++        if (found != nil) return found;
++    }
++    return nil;
++}
++
++// The player bar beside this controls overlay: YTVideoOverlay's other host.
++static UIView *YTKACEVOPlayerBar(UIView *overlay) {
++    Class barClass = NSClassFromString(@"YTInlinePlayerBarContainerView");
++    if (barClass == Nil || overlay == nil) return nil;
++    UIView *bar = YTKACEVOWeak(overlay, YTKACEVOBarAssociation);
++    if (bar != nil && bar.superview != nil && bar.window == overlay.window) return bar;
++    bar = nil;
++    SEL playerBar = NSSelectorFromString(@"playerBar");
++    if ([overlay respondsToSelector:playerBar]) {
++        id candidate = ((id (*)(id, SEL))objc_msgSend)(overlay, playerBar);
++        if ([candidate isKindOfClass:barClass]) bar = candidate;
++    }
++    if (bar == nil) bar = YTKACEVOFindView(overlay.superview ?: overlay, barClass, 3);
++    if (bar != nil) YTKACEVOSetWeak(overlay, YTKACEVOBarAssociation, bar);
++    return bar;
++}
++
++// YTVideoOverlay's hosts for this player, top row first: its top buttons
++// call the tweak on YTMainAppControlsOverlayView (the view our buttons are
++// in), its bottom ones on YTInlinePlayerBarContainerView. The tweaks add
++// their methods to both.
++static NSArray *YTKACEVOHosts(UIView *overlay) {
++    NSMutableArray *hosts = [NSMutableArray array];
++    if (overlay != nil) [hosts addObject:overlay];
++    UIView *bar = YTKACEVOPlayerBar(overlay);
++    if (bar != nil) [hosts addObject:bar];
++    return hosts;
++}
++
++static UIImage *YTKACEVOHostImage(NSArray *hosts, NSString *name) {
++    SEL buttonImage = NSSelectorFromString(@"buttonImage:");
++    for (id host in hosts) {
++        if (![host respondsToSelector:buttonImage]) continue;
++        id image = ((id (*)(id, SEL, id))objc_msgSend)(host, buttonImage, name);
++        if ([image isKindOfClass:UIImage.class]) return image;
++    }
++    return nil;
++}
++
++// Our button goes in the host's overlayButtons under the tweak's key, where
++// the tweak updates its title or image. YTVideoOverlay's own (switched off)
++// button there gives ours its current title or image and goes away.
++static void YTKACEVOPutInHost(id host, NSString *name, UIButton *button, BOOL asText) {
++    SEL getter = NSSelectorFromString(@"overlayButtons");
++    SEL setter = NSSelectorFromString(@"setOverlayButtons:");
++    if (![host respondsToSelector:getter]) return;
++    id buttons = ((id (*)(id, SEL))objc_msgSend)(host, getter);
++    // YouTube versions where YTVideoOverlay's top row hook never ran.
++    if (buttons == nil && [host respondsToSelector:setter]) {
++        buttons = [NSMutableDictionary dictionary];
++        ((void (*)(id, SEL, id))objc_msgSend)(host, setter, buttons);
++    }
++    if (![buttons isKindOfClass:NSMutableDictionary.class]) return;
++    id old = buttons[name];
++    if (old == button) return;
++    if ([old isKindOfClass:UIButton.class]) {
++        UIButton *previous = old;
++        NSString *title = [previous titleForState:UIControlStateNormal];
++        if (asText && title.length != 0 && [button titleForState:UIControlStateNormal].length == 0) {
++            [button setTitle:title forState:UIControlStateNormal];
++        }
++        if (!asText && button.currentImage == nil && previous.currentImage != nil) {
++            [button setImage:previous.currentImage forState:UIControlStateNormal];
++        }
++        // Another player's button of ours stays where it is.
++        if (![previous.accessibilityIdentifier hasPrefix:@"YTKACE"]) {
++            previous.hidden = YES;
++            previous.alpha = 0.0;
++            [previous removeFromSuperview];
++        }
++    }
++    ((NSMutableDictionary *)buttons)[name] = button;
++}
++
++@interface YTKACEVideoOverlayTapTarget : NSObject
+++ (instancetype)sharedTarget;
++- (void)didTapButton:(UIButton *)button;
++@end
++
++@implementation YTKACEVideoOverlayTapTarget
++
+++ (instancetype)sharedTarget {
++    static YTKACEVideoOverlayTapTarget *target;
++    static dispatch_once_t onceToken;
++    dispatch_once(&onceToken, ^{ target = [YTKACEVideoOverlayTapTarget new]; });
++    return target;
++}
++
++// As YTVideoOverlay's button would: the tweak's selector on the host, with
++// the tapped button as sender (the tweaks show their menus from it).
++- (void)didTapButton:(UIButton *)button {
++    NSString *name = objc_getAssociatedObject(button, YTKACEVONameAssociation);
++    NSDictionary *metadata;
++    @synchronized (YTKACEVOLock()) {
++        metadata = name != nil ? YTKACEVOOriginals[name] : nil;
++    }
++    NSString *selectorName = metadata[YTKACEVOSelectorKey];
++    if (![selectorName isKindOfClass:NSString.class] || selectorName.length == 0) return;
++    SEL selector = NSSelectorFromString(selectorName);
++    for (id host in YTKACEVOHosts(YTKACEVOWeak(button, YTKACEVOOverlayAssociation))) {
++        if (![host respondsToSelector:selector]) continue;
++        [UIApplication.sharedApplication sendAction:selector to:host from:button forEvent:nil];
++        return;
++    }
++}
++
++@end
++
++static void YTKACEVOConfigure(NSString *name, UIView *overlay, UIStackView *stack) {
++    NSDictionary *metadata;
++    @synchronized (YTKACEVOLock()) {
++        metadata = YTKACEVOOriginals[name];
++    }
++    if (metadata == nil) return;
++    NSString *identifier = [YTKACEVideoOverlayPrefix stringByAppendingString:name];
++    const BOOL asText = [metadata[YTKACEVOAsTextKey] boolValue];
++    UIButton *button = YTKACEOverlayButtonMadeBy(stack, [@"YTKACE VideoOverlay " stringByAppendingString:name], nil,
++                                                 YTKACEVideoOverlayTapTarget.sharedTarget,
++                                                 @selector(didTapButton:), ^UIButton *{
++        return YTKACEVOMakeButton(asText);
++    });
++    button.hidden = !YTKACEVideoOverlayButtonEnabled(identifier);
++    if (button.hidden) return;
++    NSString *label = YTKACEVOLabel(name, metadata);
++    objc_setAssociatedObject(button, YTKACEVONameAssociation, name, OBJC_ASSOCIATION_COPY_NONATOMIC);
++    YTKACEVOSetWeak(button, YTKACEVOOverlayAssociation, overlay);
++    button.accessibilityLabel = label;
++    button.alpha = 1.0;
++
++    NSArray *hosts = YTKACEVOHosts(overlay);
++    for (id host in hosts) YTKACEVOPutInHost(host, name, button, asText);
++    YTKACEVOForgetButton(name);
++
++    if (asText) {
++        YTKACEVOStyleText(button);
++        // Until the tweak sets its own text.
++        if ([button titleForState:UIControlStateNormal].length == 0) {
++            [button setTitle:label forState:UIControlStateNormal];
++        }
++        return;
++    }
++    // The tweak's image, from its -buttonImage:; again now and then for the
++    // tweaks that ask YTVideoOverlay to refresh it each time it shows.
++    const CFTimeInterval now = CACurrentMediaTime();
++    const BOOL refresh = [metadata[YTKACEVOUpdateImageKey] boolValue] &&
++        now - [objc_getAssociatedObject(button, YTKACEVOImageTimeAssociation) doubleValue] > 0.5;
++    if (button.currentImage == nil || refresh) {
++        objc_setAssociatedObject(button, YTKACEVOImageTimeAssociation, @(now), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
++        UIImage *image = YTKACEVOHostImage(hosts, name);
++        if (image != nil && image != button.currentImage) [button setImage:image forState:UIControlStateNormal];
++    }
++    UIImage *shown = button.currentImage;
++    if (shown != nil) {
++        @synchronized (YTKACEVOLock()) {
++            if (YTKACEVOImages == nil) YTKACEVOImages = [NSMutableDictionary dictionary];
++            YTKACEVOImages[name] = shown;
++        }
++        if (objc_getAssociatedObject(button, YTKACEVOFallbackTitleAssociation) != nil) {
++            objc_setAssociatedObject(button, YTKACEVOFallbackTitleAssociation, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
++            [button setTitle:nil forState:UIControlStateNormal];
++        }
++    } else if ([button titleForState:UIControlStateNormal].length == 0) {
++        // No image from the tweak: its name, rather than an icon that could
++        // be any of them.
++        objc_setAssociatedObject(button, YTKACEVOFallbackTitleAssociation, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
++        YTKACEVOStyleText(button);
++        [button setTitle:label forState:UIControlStateNormal];
++    }
++}
++
++#pragma mark - Install
++
++static void YTKACEVOInstallRegistrationHook(void) {
++    YTKACEInstallClassHook(@"YTSettingsSectionItemManager", @"registerTweak:metadata:",
++                           (IMP)YTKACEVORegisterTweak, &OriginalRegisterTweak);
++}
++
++// On YouTube versions where YTVideoOverlay's top row hook still runs, it puts
++// every tweak back in its top list each time a controls overlay is made, and
++// that list is shared: its show/hide code would then reach the button of
++// ours an older overlay has under that key. Taken out again right away.
++static IMP OriginalControlsInit;
++static IMP OriginalControlsInitAutoplay;
++
++static void YTKACEVOForgetManagedButtons(void) {
++    NSArray<NSString *> *names;
++    @synchronized (YTKACEVOLock()) {
++        names = YTKACEVOOriginals.allKeys;
++    }
++    for (NSString *name in names) YTKACEVOForgetButton(name);
++}
++
++static id YTKACEVOControlsInit(id receiver, SEL selector, id delegate) {
++    id result = OriginalControlsInit != NULL
++        ? ((id (*)(id, SEL, id))OriginalControlsInit)(receiver, selector, delegate) : receiver;
++    YTKACEVOForgetManagedButtons();
++    return result;
++}
++
++static id YTKACEVOControlsInitAutoplay(id receiver, SEL selector, id delegate, BOOL autoplay) {
++    id result = OriginalControlsInitAutoplay != NULL
++        ? ((id (*)(id, SEL, id, BOOL))OriginalControlsInitAutoplay)(receiver, selector, delegate, autoplay) : receiver;
++    YTKACEVOForgetManagedButtons();
++    return result;
++}
++
++void YTKACEInstallVideoOverlayBridge(void) {
++    YTKACEVOInstallRegistrationHook();
++    // Runs before the tweaks' buttons on every layout of the controls: picks
++    // up tweaks that registered late and keeps YTVideoOverlay's copies off.
++    YTKACERegisterOverlayConfigurator(@"ytvo", ^(UIView *overlay, __unused UIStackView *stack) {
++        if (!YTKACEVORefresh()) return;
++        __weak UIView *weakOverlay = overlay;
++        dispatch_async(dispatch_get_main_queue(), ^{ [weakOverlay setNeedsLayout]; });
++    });
++    // Once every dylib's constructor has run (YTVideoOverlay and its tweaks
++    // can load after us).
++    dispatch_async(dispatch_get_main_queue(), ^{
++        YTKACEVOInstallRegistrationHook();
++        YTKACEVORefresh();
++        // Only with YTVideoOverlay, and now, so these run after its own hooks
++        // of the same methods. Missing selectors are skipped.
++        if (YTKACEVOTopSymbol == NULL) return;
++        YTKACEInstallInstanceHook(@"YTMainAppControlsOverlayView", @"initWithDelegate:",
++                                  (IMP)YTKACEVOControlsInit, &OriginalControlsInit);
++        YTKACEInstallInstanceHook(@"YTMainAppControlsOverlayView", @"initWithDelegate:autoplaySwitchEnabled:",
++                                  (IMP)YTKACEVOControlsInitAutoplay, &OriginalControlsInitAutoplay);
++    });
++}
