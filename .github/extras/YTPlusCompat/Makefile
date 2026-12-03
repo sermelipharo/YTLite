@@ -7,6 +7,6 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = YTPlusCompat
 YTPlusCompat_FILES = Compat.m
 YTPlusCompat_CFLAGS = -fobjc-arc
-YTPlusCompat_FRAMEWORKS = Foundation CoreGraphics
+YTPlusCompat_FRAMEWORKS = Foundation UIKit
 
 include $(THEOS_MAKE_PATH)/tweak.mk
